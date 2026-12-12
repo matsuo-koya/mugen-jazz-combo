@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>無限ジャズコンボ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  :root { --ai: #0d2b52; --ai2: #17406f; --kami: #f1ede2; --usu: #b9c6d8; --shu: #ff6a2b; --ao: #7fc4ff; --sen: #ffffff26;
+    --dai: "Oswald", "Zen Kaku Gothic New", "Hiragino Sans", sans-serif; --hon: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", sans-serif; --fu: "JetBrains Mono", ui-monospace, Menlo, monospace; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; background: var(--ai); color: var(--kami); font: 16px/1.6 var(--hon); padding: 28px 20px 48px; }
+  main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 26px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; border-bottom: 3px solid var(--kami); padding-bottom: 10px; }
+  header h1 { margin: 0; font: 700 15px/1 var(--hon); letter-spacing: .3em; }
+  header p { margin: 0; font: 13px var(--fu); color: var(--usu); }
+  .omote { display: grid; grid-template-columns: auto 1fr; gap: 6px 22px; align-items: end; }
+  #ban { font: 700 22px/1 var(--dai); color: var(--shu); letter-spacing: .04em; writing-mode: vertical-rl; transform: rotate(180deg); grid-row: span 2; align-self: stretch; text-align: right; }
+  #dai { margin: 0; font: 700 clamp(44px, 9vw, 104px)/.95 var(--dai); text-transform: uppercase; letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; }
+  #shousai { margin: 0; color: var(--usu); font-size: 15px; }
+  .ima-gyou { display: flex; gap: 18px; align-items: baseline; flex-wrap: wrap; }
+  #yaku { font: 700 24px/1.2 var(--hon); background: var(--shu); color: var(--ai); padding: 4px 14px; }
+  #kai { font: 14px var(--fu); color: var(--usu); font-variant-numeric: tabular-nums; }
+  #hyou { display: grid; grid-template-columns: repeat(var(--retsu, 4), minmax(0, 1fr)); border-top: 1px solid var(--sen); border-left: 1px solid var(--sen); }
+  .masu { position: relative; min-height: 58px; padding: 16px 8px 8px; border-right: 1px solid var(--sen); border-bottom: 1px solid var(--sen); display: flex; gap: 8px; justify-content: space-around; align-items: center; font: 600 15px var(--fu); }
+  .masu[data-bu]::before { content: attr(data-bu); position: absolute; top: 2px; left: 5px; font: 700 11px var(--dai); color: var(--shu); }
+  .masu.ima { background: var(--kami); color: var(--ai); }
+  @media (max-width: 640px) { #hyou { --retsu: 4 !important; } .masu { font-size: 12px; min-height: 48px; } }
+  .gakki { display: flex; flex-direction: column; gap: 18px; }
+  figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+  figcaption { display: flex; justify-content: space-between; align-items: baseline; font: 700 13px var(--hon); letter-spacing: .2em; }
+  figcaption span { font: 400 12px var(--hon); letter-spacing: 0; color: var(--usu); display: flex; align-items: center; gap: 6px; }
+  figcaption i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-left: 10px; }
+  canvas { display: block; width: 100%; }
+  #gosen { height: 230px; } #vib { height: 190px; } #piano { height: 96px; }
+  .futari { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; } #bass, #drums { height: 150px; }
+  @media (max-width: 640px) { .futari { grid-template-columns: 1fr; } }
+  .botan-gyou { display: flex; gap: 14px; flex-wrap: wrap; } #rokugaJou { margin: -14px 0 0; font-size: 14px; color: var(--usu); min-height: 1.6em; }
+  button { align-self: flex-start; font: 700 17px var(--hon); padding: 12px 26px; border: 3px solid var(--kami); background: transparent; color: var(--kami); cursor: pointer; }
+  button:hover:not(:disabled), button:focus-visible { background: var(--kami); color: var(--ai); outline: none; }
+  button:disabled { opacity: .7; cursor: default; }
+  .hito { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 0; padding: 0; list-style: none; font-size: 14px; color: var(--usu); }
+  .hito b { color: var(--kami); font-weight: 700; margin-right: 6px; }
+  details { border-top: 1px solid var(--sen); padding-top: 12px; }
+  summary { cursor: pointer; font-size: 14px; color: var(--usu); }
+  #fumen { max-height: 340px; overflow: auto; background: var(--ai2); padding: 14px; font: 12px/1.5 var(--fu); white-space: pre-wrap; overflow-wrap: anywhere; }
+  footer { font-size: 12px; color: var(--usu); }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>無限ジャズコンボ</h1><p id="tane">その場で作り続けるカルテット</p></header>
+  <section class="omote">
+    <div id="ban">No. 00</div>
+    <h2 id="dai">Press to begin</h2>
+    <p id="shousai">曲も、テーマも、ソロも、押してから作ります。同じ演奏は二度と出ません。</p>
+  </section>
+  <div class="ima-gyou"><span id="yaku">待機中</span><span id="kai"></span></div>
+  <section class="gakki">
+    <figure><figcaption>譜面<span><i style="background:var(--shu)"></i>ビブラフォン<i style="background:var(--ao)"></i>ピアノ<i style="background:var(--kami)"></i>ベース</span></figcaption><canvas id="gosen"></canvas></figure>
+    <figure><figcaption>ビブラフォン<span><i style="background:var(--ao)"></i>左手<i style="background:var(--shu)"></i>右手</span></figcaption><canvas id="vib"></canvas></figure>
+    <figure><figcaption>ピアノ<span><i style="background:var(--ao)"></i>和音<i style="background:var(--shu)"></i>旋律</span></figcaption><canvas id="piano"></canvas></figure>
+    <div class="futari">
+      <figure><figcaption>ベース<span>左が上駒、右ほど高い音</span></figcaption><canvas id="bass"></canvas></figure>
+      <figure><figcaption>ドラム<span>上から見た配置</span></figcaption><canvas id="drums"></canvas></figure>
+    </div>
+  </section>
+  <div id="hyou"></div>
+  <div class="botan-gyou"><button id="botan">演奏を始める</button><button id="rokuga">新しい曲を頭から MP4 に収録</button></div>
+  <p id="rokugaJou"></p>
+  <details id="fu"><summary>いま鳴っている譜面(walzer の曲として書いたもの)</summary><pre id="fumen"></pre></details>
+  <footer>音は <a href="https://github.com/DominikScholz/walzer">walzer</a> (MIT) が鳴らしています。ピアノとビブラフォンは VCSL (CC0)、ベースは FluidR3 (MIT)、ドラムは uzu-drumkit と Sonic Pi (CC0)。</footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

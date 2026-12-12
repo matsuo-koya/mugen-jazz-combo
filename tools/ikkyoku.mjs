@@ -1,0 +1,21 @@
+// 1 曲を頭から終わりまで作って walzer の曲ファイルにする(試し用)。使い方: node tools/ikkyoku.mjs 種 出力.music.js
+import { writeFileSync } from "node:fs";
+import { ransuu, tsukuruKyoku, shinkou, ensou, owari, kaku, ireru, yakuNa, GAKKI } from "../combo.js";
+const seed = +process.argv[2] || 1, out = process.argv[3] || "tameshi/ikkyoku.music.js";
+const r = ransuu(seed), kyoku = tsukuruKyoku(r), yaku = shinkou(kyoku, r), jou = {};
+const zen = yaku.length * kyoku.nagasa + 2, wa = {}; let bar = 0; const kazu = {};
+console.log(kyoku.dai, "|", kyoku.kata.na, kyoku.chou, kyoku.tempo, "bpm", kyoku.nagasa, "小節", "swing", kyoku.swing.toFixed(3));
+console.log(kyoku.shousetsu.map(b => b.map(c => c.na).join(" ")).join(" | "));
+for (const y of yaku) {
+  const tr = ensou(kyoku, y, r, jou); ireru(wa, tr, bar, kyoku.nagasa, 4096);
+  console.log(String(bar).padStart(4), yakuNa(y), "熱", y.netsu.toFixed(2), GAKKI.map(g => g + ":" + (tr[g]?.length || 0)).join(" "));
+  bar += kyoku.nagasa;
+}
+ireru(wa, owari(kyoku, r), bar, 2, 4096);
+const src = kaku(wa, zen, kyoku.tempo, kyoku.swing, kyoku.dai).replace("bars: " + zen, "bars: " + zen + ", loop: false, tail: 4");
+writeFileSync(out, 'import { note, song, sound } from "walzerjs";\n' + src);
+console.log(out, src.length, "文字", zen, "小節", (zen * 240 / kyoku.tempo).toFixed(0), "秒");
+// 確かめ: ベースは和音の頭で根音か
+let atama = 0, root = 0;
+for (let b = 0; b < yaku.length * kyoku.nagasa; b++) for (const e of wa.bass[b] || []) if (e.t === 0) { atama++; if ((e.p[0] - kyoku.shousetsu[b % kyoku.nagasa][0].root) % 12 === 0) root++; }
+console.log("ベース 1 拍目が根音:", root, "/", atama);

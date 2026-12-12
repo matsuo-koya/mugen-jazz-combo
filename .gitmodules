@@ -1,0 +1,3 @@
+[submodule "walzer"]
+	path = walzer
+	url = https://github.com/DominikScholz/walzer
