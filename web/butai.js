@@ -6,9 +6,9 @@ import * as T from "three";
 const KURO = [1, 3, 6, 8, 10], kuro = (m) => KURO.includes(((m % 12) + 12) % 12);
 const IRO = { ai: 0x0d2b52, yuka: 0x123a6b, kami: 0xf1ede2, shu: 0xff6a2b, ao: 0x7fc4ff, kin: 0xd8a84a, ki: 0x9a5524, sumi: 0x0a1626 };
 const hasamu = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-export const BASHO = { vib: [-2.5, 0, 1.6], pno: [2.3, 0, 1.75], bass: [0.0, 0, -1.5], drums: [-2.7, 0, -2.3], org: [2.2, 0, 1.3], gtr: [-3.2, 0.7, 1.6], leslie: [0.4, 0, -2.2] };
+export const BASHO = { vib: [-2.5, 0, 1.6], pno: [2.3, 0, 1.75], bass: [0.0, 0, -1.5], drums: [-2.7, 0, -2.3], org: [2.2, 0, 1.3], gtr: [-3.2, 0.7, 1.6], leslie: [0.4, 0, -2.2], sax: [-2.4, 0, 1.5] };
 // 編成ごとに舞台へ出す楽器
-const DERU = { quartet: ["vib", "pno", "bass", "drums"], trio: ["pno", "bass", "drums"], organ: ["org", "gtr", "drums", "leslie"] };
+const DERU = { quartet: ["vib", "pno", "bass", "drums"], trio: ["pno", "bass", "drums"], organ: ["org", "gtr", "drums", "leslie"], sax: ["sax", "pno", "bass", "drums"] };
 // 視点: [見る点, カメラの位置]。寄りは「奏者の肩越し」
 const SHITEN = {
   zen: { miru: [0.3, 0.6, -0.5], oku: [0.3, 5.0, 6.7] },
@@ -17,6 +17,7 @@ const SHITEN = {
   gtr: { miru: [-2.3, 1.4, 1.6], oku: [-2.3, 1.9, 5.0] },
   zenTrio: { miru: [0.9, 0.7, -0.9], oku: [0.9, 4.5, 5.9] },   // ビブラフォンのいない引き
   vib: { miru: [-2.5, 0.9, 1.45], oku: [-2.5, 3.5, 4.3] },
+  sax: { miru: [-2.3, 1.05, 1.5], oku: [-2.0, 1.75, 4.5] },
   pno: { miru: [2.3, 0.8, 1.6], oku: [2.3, 3.2, 3.95] },
   bass: { miru: [0.0, 1.8, -1.5], oku: [0.0, 2.2, 4.3] },
   drums: { miru: [-2.7, 0.85, -2.5], oku: [-2.7, 3.7, 1.3] },
@@ -160,13 +161,32 @@ function tsukuruOrgan() {
   } };
 }
 // レスリー: 上の窓の中で回るホーン
+// テナーサックス: スタンドに立てて置く。管は首・胴・U 字・朝顔の順に太くなる。鳴っている間は朝顔の内側と、押さえている鍵が灯る
+function tsukuruSax() {
+  const g = new T.Group(), hon = new T.Group(), kin = () => new T.MeshStandardMaterial({ color: IRO.kin, roughness: 0.28, metalness: 0.7, emissive: IRO.shu, emissiveIntensity: 0 }), kuroi = zai(0x0c0d10, { roughness: 0.5 }), tetsu = zai(0x1a1f27, { roughness: 0.5, metalness: 0.5 });
+  const kuda = (ten, futosa, bun = 24) => { const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(ten.map(p => new T.Vector3(...p))), bun, futosa, 14, false), kin()); hon.add(m); return m; };
+  kuda([[-0.26, 1.50, 0], [-0.16, 1.56, 0], [-0.05, 1.56, 0], [0.0, 1.47, 0]], 0.017);                          // 首
+  kuda([[0.0, 1.49, 0], [0.01, 1.2, 0], [0.03, 0.9, 0]], 0.03, 12); kuda([[0.03, 0.92, 0], [0.05, 0.62, 0], [0.07, 0.42, 0]], 0.043, 12);   // 胴(下ほど太い)
+  kuda([[0.07, 0.44, 0], [0.09, 0.30, 0], [0.19, 0.24, 0], [0.29, 0.31, 0], [0.31, 0.46, 0]], 0.056);          // U 字
+  kuda([[0.31, 0.44, 0], [0.32, 0.62, 0], [0.34, 0.76, 0]], 0.064, 10);
+  const asagao = new T.Mesh(new T.CylinderGeometry(0.15, 0.064, 0.2, 28, 1, true), new T.MeshStandardMaterial({ color: IRO.kin, roughness: 0.28, metalness: 0.7, side: T.DoubleSide, emissive: IRO.shu, emissiveIntensity: 0 })); asagao.position.set(0.355, 0.86, 0); asagao.rotation.z = -0.12; hon.add(asagao);
+  const kuchi = new T.Mesh(new T.CylinderGeometry(0.014, 0.02, 0.13, 12).rotateZ(Math.PI / 2 - 0.25), kuroi); kuchi.position.set(-0.31, 1.485, 0); hon.add(kuchi);
+  const kagi = []; for (let i = 0; i < 9; i++) { const y = 1.36 - i * 0.105, x = 0.005 + (1.47 - y) * 0.062, o = new T.Mesh(new T.CylinderGeometry(i < 6 ? 0.024 : 0.032, i < 6 ? 0.024 : 0.032, 0.012, 16).rotateX(Math.PI / 2), kin()); o.position.set(x, y, 0.036 + (i < 6 ? 0 : 0.012)); hon.add(o); kagi.push(o); }
+  hon.rotation.z = 0.2; hon.position.set(-0.1, 0.02, 0); hon.scale.setScalar(1.12); g.add(hon);
+  const bo = (x1, y1, z1, x2, y2, z2, f = 0.012) => { const a = new T.Vector3(x1, y1, z1), b = new T.Vector3(x2, y2, z2), m = new T.Mesh(new T.CylinderGeometry(f, f, a.distanceTo(b), 8), tetsu); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()); g.add(m); };
+  for (const k of [0, 1, 2]) { const a = k * 2.094 + 0.5; bo(0, 0.2, 0, Math.cos(a) * 0.36, 0.02, Math.sin(a) * 0.36); } bo(0, 0.2, 0, 0, 0.62, 0, 0.014); bo(0, 0.62, 0, -0.12, 0.9, 0); bo(0, 0.4, 0, 0.2, 0.36, 0);   // スタンド
+  let hikari = 0;
+  return { g, egaku(m, tick, dt) { const es = m("sax"), e = es.find(x => tick >= x.t && tick < x.t + x.d); hikari += ((e ? 1 : 0) - hikari) * Math.min(1, dt * 14);
+    asagao.material.emissiveIntensity = hikari * 0.9; const p = e ? e.p[0] : 0;
+    kagi.forEach((o, i) => { const osu = e && i <= Math.max(0, Math.min(8, Math.round((72 - p) / 3))); o.material.emissiveIntensity += ((osu ? 0.9 : 0) - o.material.emissiveIntensity) * Math.min(1, dt * 18); }); } };
+}
 function tsukuruLeslie() {
   const g = new T.Group(), ki = zai(0x6b3a1c, { roughness: 0.5 }), kuroi = zai(0x0c0806, { roughness: 0.6 });
   const hako = (w, h, d, x, y, z, m = ki) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); return o; };
   hako(0.95, 1.0, 0.7, 0, 0.5, 0); hako(0.95, 0.08, 0.7, 0, 1.56, 0); for (const [x, z] of [[-0.44, -0.31], [0.44, -0.31], [-0.44, 0.31], [0.44, 0.31]]) hako(0.07, 0.48, 0.07, x, 1.26, z);
   hako(0.8, 0.44, 0.02, 0, 1.26, -0.3, kuroi); for (let i = 0; i < 4; i++) hako(0.8, 0.03, 0.03, 0, 0.3 + i * 0.16, 0.36, kuroi);
   const mawaru = new T.Group(); mawaru.position.set(0, 1.26, 0); g.add(mawaru);
-  for (const s of [1, -1]) { const h = new T.Mesh(new T.CylinderGeometry(0.13, 0.03, 0.3, 20, 1, true).rotateZ(s * Math.PI / 2), new T.MeshStandardMaterial({ color: IRO.kin, roughness: 0.35, metalness: 0.4, side: T.DoubleSide, emissive: IRO.shu, emissiveIntensity: s > 0 ? 0.5 : 0 })); h.position.x = s * 0.2; mawaru.add(h); }
+  for (const s of [1, -1]) { const h = new T.Mesh(new T.CylinderGeometry(0.13, 0.03, 0.3, 20, 1, true).rotateZ(-s * Math.PI / 2), new T.MeshStandardMaterial({ color: IRO.kin, roughness: 0.35, metalness: 0.4, side: T.DoubleSide, emissive: IRO.shu, emissiveIntensity: s > 0 ? 0.5 : 0 })); h.position.set(s * 0.2, 0.03, 0); h.rotation.z = s * 0.3; mawaru.add(h); }   // 口は外向きで、少し上を向く
   return { g, egaku(m, tick, dt) { const naru = [...m("org"), ...m("orgL")].some(e => tick >= e.t && tick < e.t + e.d); this.haya = (this.haya ?? 0.4) + ((naru ? 1.8 : 0.35) - (this.haya ?? 0.4)) * Math.min(1, dt * 1.2); mawaru.rotation.y += this.haya * 2 * Math.PI * dt; } };
 }
 // ---- ギター(フルアコ): 正面を見せて立てる。押さえている所に印、はじいた弦が光る ----
@@ -270,18 +290,29 @@ export function tsukuruButai(canvas) {
   for (const r of [2.2, 4.4, 6.6]) { const wa = new T.Mesh(new T.RingGeometry(r, r + 0.02, 96).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: IRO.kami, transparent: true, opacity: 0.1 })); wa.position.y = 0.004; scene.add(wa); }
   const sora = new T.HemisphereLight(0xbcd6ff, 0x0a1a33, 1.0); scene.add(sora);
   const hi = new T.DirectionalLight(0xfff1dc, 1.1); hi.position.set(3, 8, 6); scene.add(hi);
-  const gakki = { vib: tsukuruVib(), pno: tsukuruPiano(), bass: tsukuruBass(), drums: tsukuruDrums(), org: tsukuruOrgan(), gtr: tsukuruGuitar(), leslie: tsukuruLeslie() }, akari = {};
+  const gakki = { vib: tsukuruVib(), pno: tsukuruPiano(), bass: tsukuruBass(), drums: tsukuruDrums(), org: tsukuruOrgan(), gtr: tsukuruGuitar(), leslie: tsukuruLeslie(), sax: tsukuruSax() }, akari = {};
   const EGAKU = { vib: (o, m, t, dt) => o.egaku(m("vib"), t, dt), pno: (o, m, t, dt) => o.egaku([...m("pno"), ...m("pnoL"), ...m("pnoR").map(e => ({ ...e, nagai: true }))], t, dt), bass: (o, m, t, dt) => o.egaku(m("bass"), t, dt) };
   for (const [na, o] of Object.entries(gakki)) { o.g.position.set(...BASHO[na]); scene.add(o.g);
     const s = new T.SpotLight(0xffe9c8, 1.2, 0, 0.42, 0.55, 0); s.position.set(BASHO[na][0] * 0.9, 7, BASHO[na][2] + 2.5); s.target.position.set(BASHO[na][0], 0.8, BASHO[na][2] - (na === "pno" ? 0.9 : 0)); scene.add(s, s.target); akari[na] = s;
     const maru = new T.Mesh(new T.CircleGeometry(na === "pno" ? 2.6 : 1.7, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x9fd0ff, transparent: true, opacity: 0, depthWrite: false })); maru.position.set(BASHO[na][0], 0.008, BASHO[na][2] - (na === "pno" ? 1.3 : 0)); scene.add(maru); o.maru = maru; }
   const ima = { miru: new T.Vector3(...SHITEN.zen.miru), oku: new T.Vector3(...SHITEN.zen.oku) }, mato = { miru: new T.Vector3(), oku: new T.Vector3() };
   let maeToki = performance.now(), jikan = 0, W = 0, H = 0;
+  // 照明の色は曲の展開に合わせてゆっくり移る。iro = いまの色(背景の色相・彩度・明るさ、照明の暖かさ 0 冷〜1 熱)。
+  // テーマは曲ごとの藍(調で少し違い、短調は紫寄り)。ソロは熱が上がるにつれ藍から紫、葡萄色へ、照明は白から琥珀、橙へ。ベースのソロは青緑に沈む。終わりは暗く引く
+  const iro = { h: 214, s: 0.73, l: 0.19, at: 0.3 }, SP = [new T.Color(0xdfeaff), new T.Color(0xffe9c8), new T.Color(0xff9d62)], hikari = new T.Color();
+  const matoIro = (ba) => { if (!ba) return { h: 214, s: 0.73, l: 0.19, at: 0.3 };
+    const moto = 214 + (((ba.key ?? 0) * 7) % 5 - 2) * 7 + (ba.tan ? 18 : 0), t = Math.max(0, Math.min(1, ((ba.netsu ?? 0.4) - 0.3) / 0.65)), shizuka = ba.fuu === "jojou";
+    if (ba.shu === "owari") return { h: moto, s: 0.6, l: 0.11, at: 0.2 };
+    if (ba.shu === "hajime") return { h: moto, s: 0.7, l: 0.17, at: 0.3 };
+    if (ba.shu === "solo" && ba.dare === "bass") return { h: 178, s: 0.6, l: 0.15, at: 0.15 };
+    if (ba.shu === "tema") return { h: moto, s: 0.72, l: 0.19, at: 0.3 };
+    if (ba.shu === "ato") return { h: moto + 18, s: 0.66, l: 0.2, at: 0.45 };
+    return { h: moto + t * (shizuka ? 62 : 118) + (ba.dare === "drums" ? 24 : 0), s: (0.7 - t * 0.08) * (shizuka ? 0.8 : 1), l: 0.185 + t * 0.03, at: 0.25 + t * 0.75 }; };
   return {
     canvas,
     ookisa(w, h) { if (w === W && h === H) return; W = w; H = h; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); },
     // d: いまの位置(無ければ待機)。mado(名前): いまの小節の頭を 0 とした音の並び。shiten: 見せる楽器。yoko: 寄りの角度を少し振る(-1〜1)
-    egaku({ d, mado, shiten = "zen", yoko = 0, hensei = "quartet" }) {
+    egaku({ d, mado, shiten = "zen", yoko = 0, hensei = "quartet", ba = null }) {   // ba = 曲のいまの場面 {shu, dare, netsu, key, tan, fuu}
       const deru = DERU[hensei] || DERU.quartet; for (const na in gakki) gakki[na].g.visible = akari[na].visible = deru.includes(na);
       if (shiten !== "zen" && !deru.includes(shiten)) shiten = "zen";
       const toki = performance.now(), dt = Math.min(0.1, (toki - maeToki) / 1000); maeToki = toki; jikan += dt;
@@ -298,7 +329,13 @@ export function tsukuruButai(canvas) {
       for (const [na, l] of Object.entries(akari)) { const t = !yori ? 1.2 : na === shiten ? 2.6 : 0.35; l.intensity += (t - l.intensity) * Math.min(1, dt * 3);
         const o = gakki[na].maru.material; o.opacity += ((yori && na === shiten ? 0.1 : 0) - o.opacity) * Math.min(1, dt * 3); }
       const kurai = yori ? 0.6 : 1.0; sora.intensity += (kurai - sora.intensity) * Math.min(1, dt * 3); hi.intensity += ((yori ? 0.65 : 1.1) - hi.intensity) * Math.min(1, dt * 3);
+      { const mi = matoIro(ba), k = 1 - Math.exp(-dt / 2.4); for (const x in iro) iro[x] += (mi[x] - iro[x]) * k;
+        const h = (((iro.h % 360) + 360) % 360) / 360; scene.background.setHSL(h, iro.s, iro.l); scene.fog.color.copy(scene.background);
+        yuka.material.color.setHSL(h, Math.min(1, iro.s * 0.97), iro.l + 0.055); sora.color.setHSL(h, 0.9, 0.87); sora.groundColor.setHSL(h, 0.67, 0.12);
+        if (iro.at < 0.5) hikari.copy(SP[0]).lerp(SP[1], iro.at * 2); else hikari.copy(SP[1]).lerp(SP[2], (iro.at - 0.5) * 2);
+        for (const na in akari) { akari[na].color.copy(hikari); gakki[na].maru.material.color.setHSL(h, 1, 0.81); } hi.color.copy(hikari).lerp(SP[1], 0.5); }
       renderer.render(scene, camera);
+      return { h: iro.h, s: iro.s, l: iro.l, at: iro.at };
     },
   };
 }

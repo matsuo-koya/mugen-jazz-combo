@@ -31,7 +31,7 @@ function tsugi() {
 }
 function te(tr) {                                // ビブラフォンのどちらの手で叩くか: 上へ動くときは右、下へ動くときは左、同じ音は交互
   let mae = null, t = 1;
-  for (const e of tr.vib.sort((a, b) => a.t - b.t)) { const p = e.p[0]; t = mae === null ? 1 : p > mae ? 1 : p < mae ? 0 : 1 - t; e.te = t; mae = p; }
+  for (const e of (tr.vib || []).sort((a, b) => a.t - b.t)) { const p = e.p[0]; t = mae === null ? 1 : p > mae ? 1 : p < mae ? 0 : 1 - t; e.te = t; mae = p; }
   return tr;
 }
 function kakitasu() {                            // 先が 24 小節を切ったら書き足す。鳴っている小節と次の小節には触らない
@@ -106,8 +106,8 @@ async function hajimeru(rokuga) {
     const zen = (lo, hi) => { let s = []; for (let m = lo; m <= hi; m += 2) s.push(m); return s.join(" "); };
     const jumbi = `import { note, song, sound, samples } from "walzerjs";
 const a = note("${zen(24, 96)}").sound("grand").gain(0); const v = note("${zen(48, 96)}").sound("vibraphone").gain(0);
-const b = note("${zen(26, 58)}").sound("gm_acoustic_bass").gain(0); samples(${JSON.stringify({ gtrE: Object.fromEntries(["E2", "A2", "C3", "Fs3", "A3", "C4", "Fs4", "A4", "C5", "Ds5", "A5", "C6"].map(f => [f.toLowerCase(), f + ".mp3"])) })}, "${GTR_BASE}"); const g = note("${zen(40, 84)}").sound("gtrE").gain(0); const d = sound("rd hh kickSoft snareSoft ht mt lt cr").gain(0);
-export default song({ bpm: 120, bars: 1 }, { a, v, b, g, d });`;
+const b = note("${zen(26, 58)}").sound("gm_acoustic_bass").gain(0); const sx = note("${zen(44, 78)}").sound("gm_tenor_sax").gain(0); samples(${JSON.stringify({ gtrE: Object.fromEntries(["E2", "A2", "C3", "Fs3", "A3", "C4", "Fs4", "A4", "C5", "Ds5", "A5", "C6"].map(f => [f.toLowerCase(), f + ".mp3"])) })}, "${GTR_BASE}"); const g = note("${zen(40, 84)}").sound("gtrE").gain(0); const d = sound("rd hh kickSoft snareSoft ht mt lt cr").gain(0);
+export default song({ bpm: 120, bars: 1 }, { a, v, b, sx, g, d });`;
     await player.load(jumbi);
     kakitasu(); const ky = tempoNo(0); J.kyokuTempo = J.okutta = ky.tempo; J.swing = ky.swing; J.src = genkou(ky);
     await player.load(J.src);
@@ -239,7 +239,7 @@ function egakuGosen(d, m) {
     if (hh && hh.yaku.shu !== "hajime" && hh.yaku.shu !== "owari") { const b = hh.kyoku.shousetsu[hh.b]; x.fillStyle = "#b9c6d8"; x.font = `600 ${sp * 1.7}px "JetBrains Mono", Menlo, monospace`; x.textAlign = "left";
       b.forEach((c, i) => x.fillText(c.na, xb + i * 24 * pt, yT - sp * 7.3)); }
     const ns = [];
-    for (const [g, iro, zure] of [["vib", IRO.shu, 0], ["pno", IRO.ao, 0], ["pnoL", IRO.ao, 0], ["pnoR", IRO.ao, 0], ["bass", IRO.kami, 12], ["org", IRO.shu, 0], ["orgL", IRO.shu, 0], ["gtr", IRO.ao, 0], ["orgB", IRO.kami, 12]]) {
+    for (const [g, iro, zure] of [["sax", IRO.shu, 0], ["vib", IRO.shu, 0], ["pno", IRO.ao, 0], ["pnoL", IRO.ao, 0], ["pnoR", IRO.ao, 0], ["bass", IRO.kami, 12], ["org", IRO.shu, 0], ["orgL", IRO.shu, 0], ["gtr", IRO.ao, 0], ["orgB", IRO.kami, 12]]) {
       const es = g === "gtr" ? gtrAwase(GTR.flatMap(k => J.wa[k]?.[((bar % WA) + WA) % WA] || [])) : J.wa[g]?.[((bar % WA) + WA) % WA] || [], sanren = new Set(es.filter(e => e.t % 12 === 4).map(e => Math.floor(e.t / 12)));
       for (const e of es) { const tn = e.t % 12 === 8 && !sanren.has(Math.floor(e.t / 12)) ? e.t - 2 : e.t;
         const ue = e.p.filter(p => g !== "bass" && p >= 55), shita = e.p.filter(p => g === "bass" || p < 55).map(p => p + zure);
@@ -277,21 +277,24 @@ try { butai = tsukuruButai($("#butai")); } catch (e) { J.e3d = String(e); $("#bu
 function shuyaku(d) {
   let abs = J.mawari * WA + d.w; if (d.w > J.maeWa + WA / 2) abs -= WA; if (d.tick > 42) abs++;
   const h = J.hyou[abs]; if (!h) return { doko: "zen", yoko: 0, hensei: "quartet" };
-  const y = h.yaku, hensei = h.kyoku.hensei;
-  if (y.shu === "hajime") return { doko: "drums", yoko: 0, hensei };
-  if (y.shu === "solo") return { doko: y.dare, yoko: y.dare === "bass" ? 0 : y.kai % 2 ? 0.8 : -0.8, hensei };
-  if (y.shu === "yon") { const dare = yonDare(h.kyoku, y, h.b); return { doko: dare, yoko: dare === "drums" ? -0.5 : 0.5, hensei }; }
-  return { doko: "zen", yoko: 0, hensei };
+  const y = h.yaku, hensei = h.kyoku.hensei, n = h.kyoku.nagasa || 1;
+  // 照明の色のための場面。熱は、同じ奏者の次のコーラスへ向けてコーラスの中で少しずつ上げる
+  const tsugi = J.hyou[abs + n - (h.b || 0)], n0 = y.netsu ?? 0.4, n1 = tsugi && tsugi.kyoku === h.kyoku && tsugi.yaku.shu === y.shu && tsugi.yaku.dare === y.dare ? tsugi.yaku.netsu : n0;
+  const ba = { shu: y.shu, dare: y.dare, netsu: n0 + (n1 - n0) * Math.min(1, ((h.b || 0) + d.tick / 48) / n), key: h.kyoku.key, tan: h.kyoku.kata?.shu === "minor", fuu: h.kyoku.fuu };
+  if (y.shu === "hajime") return { doko: "drums", yoko: 0, hensei, ba };
+  if (y.shu === "solo") return { doko: y.dare, yoko: y.dare === "bass" ? 0 : y.kai % 2 ? 0.8 : -0.8, hensei, ba };
+  if (y.shu === "yon") { const dare = yonDare(h.kyoku, y, h.b); return { doko: dare, yoko: dare === "drums" ? -0.5 : 0.5, hensei, ba: { ...ba, dare } }; }
+  return { doko: "zen", yoko: 0, hensei, ba };
 }
 function egakuButai(d) {
   if (!butai) return;
   const c = butai.canvas, k = Math.min(2, window.devicePixelRatio || 1);
   if (roku) butai.ookisa(RW, BH); else butai.ookisa(Math.max(2, Math.round(c.clientWidth * k)), Math.max(2, Math.round(c.clientHeight * k)));
-  const s = d ? shuyaku(d) : { doko: "zen", yoko: 0, hensei: HENSEI[$("#hensei").value] ? $("#hensei").value : "quartet" }; J.shuyaku = s.doko; J.hensei = s.hensei;
-  butai.egaku({ d, mado: (g) => g === "gtr" ? gtrAwase(GTR.flatMap(k => mado(k, d.w))) : mado(g, d.w), shiten: erabi === "jidou" ? s.doko : erabi, yoko: erabi === "jidou" ? s.yoko : 0, hensei: s.hensei });
+  const s = d ? shuyaku(d) : { doko: "zen", yoko: 0, hensei: HENSEI[$("#hensei").value] ? HENSEI[$("#hensei").value].moto || $("#hensei").value : "quartet" }; J.shuyaku = s.doko; J.hensei = s.hensei;
+  J.iro = butai.egaku({ d, mado: (g) => g === "gtr" ? gtrAwase(GTR.flatMap(k => mado(k, d.w))) : mado(g, d.w), shiten: erabi === "jidou" ? s.doko : erabi, yoko: erabi === "jidou" ? s.yoko : 0, hensei: s.hensei, ba: s.ba });
   if (J.maeHensei !== s.hensei) { J.maeHensei = s.hensei;          // 編成が替わったら、視点のボタンと譜面の凡例を合わせる
     document.querySelectorAll("#shiten button[data-h]").forEach((o) => { o.hidden = !o.dataset.h.includes(s.hensei); if (o.hidden && erabi === o.dataset.s) $("#shiten [data-s=jidou]").click(); });
-    const na = { quartet: ["ビブラフォン", "ピアノ", "ベース"], trio: ["", "ピアノ", "ベース"], organ: ["オルガン", "ギター", "オルガンの左手"] }[s.hensei];
+    const na = { quartet: ["ビブラフォン", "ピアノ", "ベース"], trio: ["", "ピアノ", "ベース"], sax: ["テナーサックス", "ピアノ", "ベース"], organ: ["オルガン", "ギター", "オルガンの左手"] }[s.hensei];
     document.querySelectorAll("#hanrei b").forEach((o, i) => { o.textContent = na[i]; o.previousElementSibling.hidden = !na[i]; }); }
 }
 document.querySelectorAll("#shiten button").forEach((b) => { b.onclick = () => { erabi = b.dataset.s; document.querySelectorAll("#shiten button").forEach(o => o.setAttribute("aria-pressed", o === b)); if (!player) egakuGakki(); }; });

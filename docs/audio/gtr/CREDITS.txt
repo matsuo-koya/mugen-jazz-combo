@@ -1,0 +1,2 @@
+guitar-electric: tonejs-instruments (Nicholaus P. Brosowsky), CC BY 3.0
+https://github.com/nbrosowsky/tonejs-instruments

@@ -67,7 +67,7 @@
   <div class="ima-gyou"><span id="yaku">待機中</span><span id="kai"></span></div>
   <section class="gakki">
     <figure id="butaiZu"><figcaption>ステージ<span>ソロの間は、その楽器へ寄ります</span></figcaption><canvas id="butai"></canvas>
-      <div id="shiten" role="group" aria-label="視点"><button data-s="jidou" aria-pressed="true">自動</button><button data-s="zen" aria-pressed="false">全体</button><button data-s="vib" data-h="quartet" aria-pressed="false">ビブラフォン</button><button data-s="pno" data-h="quartet trio" aria-pressed="false">ピアノ</button><button data-s="bass" data-h="quartet trio" aria-pressed="false">ベース</button><button data-s="org" data-h="organ" aria-pressed="false" hidden>オルガン</button><button data-s="gtr" data-h="organ" aria-pressed="false" hidden>ギター</button><button data-s="drums" aria-pressed="false">ドラム</button></div></figure>
+      <div id="shiten" role="group" aria-label="視点"><button data-s="jidou" aria-pressed="true">自動</button><button data-s="zen" aria-pressed="false">全体</button><button data-s="vib" data-h="quartet" aria-pressed="false">ビブラフォン</button><button data-s="sax" data-h="sax" aria-pressed="false" hidden>サックス</button><button data-s="pno" data-h="quartet trio sax" aria-pressed="false">ピアノ</button><button data-s="bass" data-h="quartet trio sax" aria-pressed="false">ベース</button><button data-s="org" data-h="organ" aria-pressed="false" hidden>オルガン</button><button data-s="gtr" data-h="organ" aria-pressed="false" hidden>ギター</button><button data-s="drums" aria-pressed="false">ドラム</button></div></figure>
     <figure><figcaption>譜面<span id="hanrei"><i style="background:var(--shu)"></i><b>ビブラフォン</b><i style="background:var(--ao)"></i><b>ピアノ</b><i style="background:var(--kami)"></i><b>ベース</b></span></figcaption><canvas id="gosen"></canvas></figure>
     <details id="heimen"><summary>平面の図(真上から見た鍵盤と音板)</summary><div class="gakki" style="margin-top:14px">
     <figure><figcaption>ビブラフォン<span><i style="background:var(--ao)"></i>左手<i style="background:var(--shu)"></i>右手</span></figcaption><canvas id="vib"></canvas></figure>
@@ -79,7 +79,7 @@
     </div></details>
   </section>
   <div id="hyou"></div>
-  <label class="hensei">編成<select id="hensei"><option value="omakase">おまかせ(曲ごとに替わる)</option><option value="quartet">カルテット(ビブラフォン入り)</option><option value="trio">ピアノトリオ</option><option value="organ">オルガントリオ(オルガン・ギター・ドラム)</option></select><span id="henseiJou"></span></label>
+  <label class="hensei">編成<select id="hensei"><option value="omakase">おまかせ(曲ごとに替わる)</option><option value="quartet">カルテット(ビブラフォン入り)</option><option value="sax">カルテット(テナーサックス入り)</option><option value="trio">ピアノトリオ</option><option value="jojou">ピアノトリオ(叙情派)</option><option value="organ">オルガントリオ(オルガン・ギター・ドラム)</option></select><span id="henseiJou"></span></label>
   <div class="botan-gyou"><button id="botan">演奏を始める</button><button id="rokuga">新しい曲を頭から MP4 に収録</button></div>
   <p id="rokugaJou"></p>
   <details id="fu"><summary>いま鳴っている譜面(walzer の曲として書いたもの)</summary><pre id="fumen"></pre></details>
