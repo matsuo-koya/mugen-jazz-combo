@@ -1,6 +1,7 @@
 // 無限ジャズコンボの画面側。64 小節の輪を walzer に鳴らさせ、鳴っている所より先の小節だけを書き足し続ける。
 import { Player } from "../walzer/src/index.ts";
-import { ransuu, tsukuruKyoku, shinkou, ensou, owari, hairi, kaku, ireru, yakuNa } from "../combo.js";
+import { tsukuruButai } from "./butai.js";
+import { ransuu, tsukuruKyoku, shinkou, ensou, owari, hairi, kaku, ireru, yakuNa, yonDare, HENSEI } from "../combo.js";
 
 // walzer 0.2.0 は ±1 を少しでも超えた音源を無効として曲ごと止める。Chrome が MP3 を戻すと 1.00006 が 1 つ出る
 // (FluidR3 のウッドベース)ので、戻した直後に ±1 へ収める。
@@ -19,7 +20,7 @@ let player = null, kyoku = null, yakuNokori = [], jou = {}, kyokuBan = 0, okutte
 // 次に書くひとかたまり(入り 1 小節 / コーラス / 終わり 2 小節)
 function tsugi() {
   if (!kyoku || (!yakuNokori.length && kyoku.owatta)) {
-    kyoku = tsukuruKyoku(r, kyoku || maeKyoku); kyoku.ban = ++kyokuBan; yakuNokori = shinkou(kyoku, r); jou = {};
+    kyoku = tsukuruKyoku(r, kyoku || maeKyoku, $("#hensei").value); kyoku.ban = ++kyokuBan; yakuNokori = shinkou(kyoku, r); jou = {};
     if (q.get("tanshuku")) yakuNokori = yakuNokori.slice(0, 1);          // 試し用: テーマ 1 回だけの短い曲(?tanshuku=1)
     return { tr: hairi(kyoku, r), nagasa: 1, kyoku, yaku: { shu: "hajime" } };
   }
@@ -47,7 +48,8 @@ function kakitasu() {                            // 先が 24 小節を切った
 let modosu = null; const _tsugi = tsugi; tsugi = function () { if (modosu) { const k = modosu; modosu = null; return k; } return _tsugi(); };
 
 const tempoNo = (bar) => (J.hyou[Math.min(bar, J.kakareta - 1)] || J.hyou[J.kakareta - 1]).kyoku;
-const genkou = (ky) => 'import { note, song, sound } from "walzerjs";\n' + kaku(J.wa, WA, ky.tempo, ky.swing, ky.dai);
+const GTR_BASE = new URL("audio/gtr/", location.href).href;
+const genkou = (ky) => 'import { note, song, sound, samples } from "walzerjs";\n' + kaku(J.wa, WA, ky.tempo, ky.swing, ky.dai, GTR_BASE);
 
 async function okuru() {                         // 輪を書き直して渡す。walzer は次の小節の頭から新しい輪に替える
   if (okutteru) return; okutteru = true; yogore = false;
@@ -76,7 +78,7 @@ function mawaru() {
 function egaku() {
   const h = J.hyou[J.ima]; if (!h) return; const ky = h.kyoku;
   $("#dai").textContent = ky.dai; $("#ban").textContent = "No. " + String(ky.ban).padStart(2, "0");
-  $("#shousai").textContent = `${ky.kata.na}　${ky.chou}　♩= ${ky.tempo}　${ky.nagasa} 小節`;
+  $("#shousai").textContent = `${ky.henseiNa}　${ky.kata.na}　${ky.chou}　♩= ${ky.tempo}　${ky.nagasa} 小節`;
   $("#yaku").textContent = yakuNa(h.yaku);
   const hyou = $("#hyou");
   if (hyou.dataset.ban !== String(ky.ban)) {
@@ -102,10 +104,10 @@ async function hajimeru(rokuga) {
     player = new Player({ context: J.ctx, output: J.tap, base, audio: base + "audio/", intensity: 1, onProgress: (p) => { if (!J.toki && p && p.total) b.textContent = `音を読み込み中… ${p.loaded ?? ""}/${p.total}`; } });
     // 先に全部の音を読ませておく(途中で新しい音を取りに行くと、差し替えが小節に間に合わない)
     const zen = (lo, hi) => { let s = []; for (let m = lo; m <= hi; m += 2) s.push(m); return s.join(" "); };
-    const jumbi = `import { note, song, sound } from "walzerjs";
+    const jumbi = `import { note, song, sound, samples } from "walzerjs";
 const a = note("${zen(24, 96)}").sound("grand").gain(0); const v = note("${zen(48, 96)}").sound("vibraphone").gain(0);
-const b = note("${zen(26, 58)}").sound("gm_acoustic_bass").gain(0); const d = sound("rd hh kickSoft snareSoft ht mt lt cr").gain(0);
-export default song({ bpm: 120, bars: 1 }, { a, v, b, d });`;
+const b = note("${zen(26, 58)}").sound("gm_acoustic_bass").gain(0); samples(${JSON.stringify({ gtrE: Object.fromEntries(["E2", "A2", "C3", "Fs3", "A3", "C4", "Fs4", "A4", "C5", "Ds5", "A5", "C6"].map(f => [f.toLowerCase(), f + ".mp3"])) })}, "${GTR_BASE}"); const g = note("${zen(40, 84)}").sound("gtrE").gain(0); const d = sound("rd hh kickSoft snareSoft ht mt lt cr").gain(0);
+export default song({ bpm: 120, bars: 1 }, { a, v, b, g, d });`;
     await player.load(jumbi);
     kakitasu(); const ky = tempoNo(0); J.kyokuTempo = J.okutta = ky.tempo; J.swing = ky.swing; J.src = genkou(ky);
     await player.load(J.src);
@@ -145,7 +147,7 @@ function mado(g, w) {
 const PL = 33, PH = 96, PSHIRO = shiro(PL, PH);    // ピアノ: A1 から C7
 function egakuPiano(d, m) {
   const { x, w, h } = kanbasu("#piano", m), kw = w / PSHIRO.length, osu = new Map();
-  if (d) for (const g of ["pno", "pnoR"]) for (const e of mado(g, d.w)) {
+  if (d) for (const g of ["pno", "pnoL", "pnoR"]) for (const e of mado(g, d.w)) {
     const nagasa = g === "pnoR" ? 200 : Math.max(e.d, 3);
     if (d.tick >= e.t && d.tick < e.t + nagasa) for (const p of e.p) osu.set(p, e.p.length > 1 ? IRO.ao : IRO.shu);   // 和音 = 伴奏の手、単音 = 旋律の手
   }
@@ -237,8 +239,8 @@ function egakuGosen(d, m) {
     if (hh && hh.yaku.shu !== "hajime" && hh.yaku.shu !== "owari") { const b = hh.kyoku.shousetsu[hh.b]; x.fillStyle = "#b9c6d8"; x.font = `600 ${sp * 1.7}px "JetBrains Mono", Menlo, monospace`; x.textAlign = "left";
       b.forEach((c, i) => x.fillText(c.na, xb + i * 24 * pt, yT - sp * 7.3)); }
     const ns = [];
-    for (const [g, iro, zure] of [["vib", IRO.shu, 0], ["pno", IRO.ao, 0], ["pnoR", IRO.ao, 0], ["bass", IRO.kami, 12]]) {
-      const es = J.wa[g]?.[((bar % WA) + WA) % WA] || [], sanren = new Set(es.filter(e => e.t % 12 === 4).map(e => Math.floor(e.t / 12)));
+    for (const [g, iro, zure] of [["vib", IRO.shu, 0], ["pno", IRO.ao, 0], ["pnoL", IRO.ao, 0], ["pnoR", IRO.ao, 0], ["bass", IRO.kami, 12], ["org", IRO.shu, 0], ["orgL", IRO.shu, 0], ["gtr", IRO.ao, 0], ["orgB", IRO.kami, 12]]) {
+      const es = g === "gtr" ? gtrAwase(GTR.flatMap(k => J.wa[k]?.[((bar % WA) + WA) % WA] || [])) : J.wa[g]?.[((bar % WA) + WA) % WA] || [], sanren = new Set(es.filter(e => e.t % 12 === 4).map(e => Math.floor(e.t / 12)));
       for (const e of es) { const tn = e.t % 12 === 8 && !sanren.has(Math.floor(e.t / 12)) ? e.t - 2 : e.t;
         const ue = e.p.filter(p => g !== "bass" && p >= 55), shita = e.p.filter(p => g === "bass" || p < 55).map(p => p + zure);
         if (ue.length) ns.push({ e, tn, ps: ue, iro, dan0: 30, y0: yT }); if (shita.length) ns.push({ e, tn, ps: shita, iro, dan0: 18, y0: yB }); }
@@ -265,12 +267,66 @@ function egakuGosen(d, m) {
   }
   x.restore(); x.textAlign = "left";
 }
-function egakuGakki() { const d = player ? imaDoko() : null; egakuGosen(d); egakuVib(d); egakuPiano(d); egakuBass(d); egakuDrums(d); if (roku) egakuRokuga(d); }
+// ギターの和音は音の上では弦ごとの 4 パートに分かれている。絵と譜面では、同じ位置の音を 1 つの和音に戻す
+const GTR = ["gtr", "gtr2", "gtr3", "gtr4"];
+function gtrAwase(es) { const m = new Map(); for (const e of es) { const k = Math.round(e.t * 100); if (m.has(k)) m.get(k).p.push(...e.p); else m.set(k, { ...e, p: [...e.p] }); } return [...m.values()].map(e => ({ ...e, p: e.p.sort((a, b) => a - b) })).sort((a, b) => a.t - b.t); }
+// ---- 立体のステージ: ソロの間はその楽器へ寄る ----
+let butai = null, erabi = "jidou";
+try { butai = tsukuruButai($("#butai")); } catch (e) { J.e3d = String(e); $("#butaiZu").hidden = true; $("#heimen").open = true; }
+// いま誰が主役か。テーマは全体、ソロはその楽器、4 小節交換は 4 小節ごとに奏者とドラム、入りはドラム。切り替えは 8 分音符ひとつ早めに始める
+function shuyaku(d) {
+  let abs = J.mawari * WA + d.w; if (d.w > J.maeWa + WA / 2) abs -= WA; if (d.tick > 42) abs++;
+  const h = J.hyou[abs]; if (!h) return { doko: "zen", yoko: 0, hensei: "quartet" };
+  const y = h.yaku, hensei = h.kyoku.hensei;
+  if (y.shu === "hajime") return { doko: "drums", yoko: 0, hensei };
+  if (y.shu === "solo") return { doko: y.dare, yoko: y.dare === "bass" ? 0 : y.kai % 2 ? 0.8 : -0.8, hensei };
+  if (y.shu === "yon") { const dare = yonDare(h.kyoku, y, h.b); return { doko: dare, yoko: dare === "drums" ? -0.5 : 0.5, hensei }; }
+  return { doko: "zen", yoko: 0, hensei };
+}
+function egakuButai(d) {
+  if (!butai) return;
+  const c = butai.canvas, k = Math.min(2, window.devicePixelRatio || 1);
+  if (roku) butai.ookisa(RW, BH); else butai.ookisa(Math.max(2, Math.round(c.clientWidth * k)), Math.max(2, Math.round(c.clientHeight * k)));
+  const s = d ? shuyaku(d) : { doko: "zen", yoko: 0, hensei: HENSEI[$("#hensei").value] ? $("#hensei").value : "quartet" }; J.shuyaku = s.doko; J.hensei = s.hensei;
+  butai.egaku({ d, mado: (g) => g === "gtr" ? gtrAwase(GTR.flatMap(k => mado(k, d.w))) : mado(g, d.w), shiten: erabi === "jidou" ? s.doko : erabi, yoko: erabi === "jidou" ? s.yoko : 0, hensei: s.hensei });
+  if (J.maeHensei !== s.hensei) { J.maeHensei = s.hensei;          // 編成が替わったら、視点のボタンと譜面の凡例を合わせる
+    document.querySelectorAll("#shiten button[data-h]").forEach((o) => { o.hidden = !o.dataset.h.includes(s.hensei); if (o.hidden && erabi === o.dataset.s) $("#shiten [data-s=jidou]").click(); });
+    const na = { quartet: ["ビブラフォン", "ピアノ", "ベース"], trio: ["", "ピアノ", "ベース"], organ: ["オルガン", "ギター", "オルガンの左手"] }[s.hensei];
+    document.querySelectorAll("#hanrei b").forEach((o, i) => { o.textContent = na[i]; o.previousElementSibling.hidden = !na[i]; }); }
+}
+document.querySelectorAll("#shiten button").forEach((b) => { b.onclick = () => { erabi = b.dataset.s; document.querySelectorAll("#shiten button").forEach(o => o.setAttribute("aria-pressed", o === b)); if (!player) egakuGakki(); }; });
+function egakuGakki() { const d = player ? imaDoko() : null; egakuButai(d); egakuGosen(d); if (!butai || $("#heimen").open) { egakuVib(d); egakuPiano(d); egakuBass(d); egakuDrums(d); } if (roku) egakuRokuga(d); }
 
 // ---- 収録: 画面を 1 枚の絵(1920×1080)に組み直し、音と一緒に MP4 にする ----
 let roku = null;
-const RW = 1920, RH = 1080;
+const RW = 1920, RH = 1080, BH = 850;            // BH: 収録の絵のうちステージが占める高さ
+// 収録の絵(立体): 上にステージ、その上に曲名と進行を重ね、下に五線譜の帯
 function egakuRokuga(d) {
+  if (!butai) return egakuRokugaHeimen(d);
+  const x = roku.x, h = J.hyou[Math.max(0, J.ima)], ky = (h && h.kyoku) || roku.kyoku, F = "Oswald, 'Zen Kaku Gothic New', 'Hiragino Sans', sans-serif", N = "'Zen Kaku Gothic New', 'Hiragino Sans', sans-serif", M = "'JetBrains Mono', Menlo, monospace";
+  x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = IRO.ai; x.fillRect(0, 0, RW, RH); x.drawImage(butai.canvas, 0, 0, RW, BH);
+  const g = x.createLinearGradient(0, 0, 0, 300); g.addColorStop(0, "rgba(13,43,82,.92)"); g.addColorStop(1, "rgba(13,43,82,0)"); x.fillStyle = g; x.fillRect(0, 0, RW, 300);
+  x.textBaseline = "alphabetic"; x.textAlign = "left";
+  x.fillStyle = IRO.shu; x.font = `700 26px ${F}`; x.fillText("No. " + String(ky.ban).padStart(2, "0"), 64, 66);
+  x.fillStyle = IRO.kami; let ookisa = 84; do { x.font = `700 ${ookisa}px ${F}`; ookisa -= 4; } while (x.measureText(ky.dai.toUpperCase()).width > 1000 && ookisa > 40);
+  x.fillText(ky.dai.toUpperCase(), 61, 146);
+  x.fillStyle = "#b9c6d8"; x.font = `400 22px ${N}`; x.fillText(`${ky.henseiNa}　${ky.kata.na}　${ky.chou}　♩= ${ky.tempo}　${ky.nagasa} 小節`, 64, 186);
+  const koko = h && h.kyoku === ky, yn = koko ? yakuNa(h.yaku) : "終わり"; x.font = `700 28px ${N}`; const yw = x.measureText(yn).width + 32;
+  x.fillStyle = IRO.shu; x.fillRect(64, 208, yw, 46); x.fillStyle = IRO.ai; x.fillText(yn, 80, 242);
+  const naka = !koko || h.yaku.shu === "hajime" || h.yaku.shu === "owari" ? -1 : h.b;
+  if (naka >= 0) { x.fillStyle = "#b9c6d8"; x.font = `400 20px ${M}`; x.fillText(`${naka + 1} / ${ky.nagasa}`, 80 + yw, 240); }
+  x.textAlign = "right"; x.font = `700 18px ${N}`; x.fillStyle = IRO.kami; x.fillText("無 限 ジ ャ ズ コ ン ボ", RW - 64, 60);
+  const retsu = ky.nagasa === 12 ? 4 : 8, gyou = Math.ceil(ky.nagasa / retsu), mw = retsu === 4 ? 112 : 84, mh = 40, gx = RW - 64 - mw * retsu, gy = 80;   // 進行の表(右上)
+  x.fillStyle = "rgba(13,43,82,.6)"; x.fillRect(gx, gy, mw * retsu, mh * gyou);
+  x.font = `600 ${retsu === 4 ? 17 : 14}px ${M}`; x.textAlign = "center";
+  ky.shousetsu.forEach((b, i) => { const cx = gx + (i % retsu) * mw, cy = gy + Math.floor(i / retsu) * mh, ima = i === naka;
+    if (ima) { x.fillStyle = IRO.kami; x.fillRect(cx, cy, mw, mh); }
+    x.strokeStyle = "rgba(255,255,255,.2)"; x.lineWidth = 1; x.strokeRect(cx + 0.5, cy + 0.5, mw, mh);
+    x.fillStyle = ima ? IRO.ai : IRO.kami; b.forEach((c, k) => x.fillText(c.na, cx + mw * (k + 0.5) / b.length, cy + mh * 0.66)); });
+  x.textAlign = "left"; x.fillStyle = IRO.ai; x.fillRect(0, BH, RW, RH - BH); x.fillStyle = IRO.kami; x.fillRect(0, BH, RW, 3);
+  x.save(); x.translate(64, BH + 14); egakuGosen(d, { x, w: RW - 128, h: RH - BH - 24 }); x.restore();
+}
+function egakuRokugaHeimen(d) {
   const x = roku.x, h = J.hyou[Math.max(0, J.ima)], ky = (h && h.kyoku) || roku.kyoku, F = "Oswald, 'Zen Kaku Gothic New', 'Hiragino Sans', sans-serif", N = "'Zen Kaku Gothic New', 'Hiragino Sans', sans-serif", M = "'JetBrains Mono', Menlo, monospace";
   x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = IRO.ai; x.fillRect(0, 0, RW, RH); x.textBaseline = "alphabetic"; x.textAlign = "left";
   x.fillStyle = IRO.kami; x.font = `700 22px ${N}`; x.fillText("無 限 ジ ャ ズ コ ン ボ", 80, 70); x.fillRect(80, 86, RW - 160, 4);
@@ -278,7 +334,7 @@ function egakuRokuga(d) {
   x.fillStyle = IRO.shu; x.font = `700 30px ${F}`; x.fillText("No. " + String(ky.ban).padStart(2, "0"), 80, 144);
   x.fillStyle = IRO.kami; let ookisa = 128; do { x.font = `700 ${ookisa}px ${F}`; ookisa -= 6; } while (x.measureText(ky.dai.toUpperCase()).width > 1080 && ookisa > 50);
   x.fillText(ky.dai.toUpperCase(), 76, 262);
-  x.fillStyle = "#b9c6d8"; x.font = `400 26px ${N}`; x.fillText(`${ky.kata.na}　${ky.chou}　♩= ${ky.tempo}　${ky.nagasa} 小節`, 80, 312);
+  x.fillStyle = "#b9c6d8"; x.font = `400 26px ${N}`; x.fillText(`${ky.henseiNa}　${ky.kata.na}　${ky.chou}　♩= ${ky.tempo}　${ky.nagasa} 小節`, 80, 312);
   const koko = h && h.kyoku === ky, yn = koko ? yakuNa(h.yaku) : "終わり"; x.font = `700 34px ${N}`; const yw = x.measureText(yn).width + 40;
   x.fillStyle = IRO.shu; x.fillRect(80, 344, yw, 56); x.fillStyle = IRO.ai; x.fillText(yn, 100, 385);
   const naka = !koko || h.yaku.shu === "hajime" || h.yaku.shu === "owari" ? -1 : h.b;
@@ -318,4 +374,6 @@ function rokugaHajime(ky) {
 }
 function rokugaOwari() { if (!roku) return; const rec = roku.rec; roku = null; if (rec.state !== "inactive") rec.stop(); }
 egakuGakki(); addEventListener("resize", () => { if (!player) egakuGakki(); });
+if (HENSEI[q.get("hensei")]) $("#hensei").value = q.get("hensei");
+$("#hensei").onchange = () => { $("#henseiJou").textContent = player ? "次の曲から変わります" : ""; if (!player) egakuGakki(); };
 $("#botan").onclick = () => hajimeru(false); $("#rokuga").onclick = () => hajimeru(true);

@@ -10,7 +10,7 @@
     --dai: "Oswald", "Zen Kaku Gothic New", "Hiragino Sans", sans-serif; --hon: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", sans-serif; --fu: "JetBrains Mono", ui-monospace, Menlo, monospace; }
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100dvh; background: var(--ai); color: var(--kami); font: 16px/1.6 var(--hon); padding: 28px 20px 48px; }
-  main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 26px; }
+  main { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 26px; }
   header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; border-bottom: 3px solid var(--kami); padding-bottom: 10px; }
   header h1 { margin: 0; font: 700 15px/1 var(--hon); letter-spacing: .3em; }
   header p { margin: 0; font: 13px var(--fu); color: var(--usu); }
@@ -32,9 +32,17 @@
   figcaption span { font: 400 12px var(--hon); letter-spacing: 0; color: var(--usu); display: flex; align-items: center; gap: 6px; }
   figcaption i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-left: 10px; }
   canvas { display: block; width: 100%; }
+  #hanrei b { font-weight: 400; } [hidden] { display: none !important; }
+  #butai { aspect-ratio: 1920 / 850; background: var(--ai2); }
+  #shiten { display: flex; flex-wrap: wrap; gap: 8px; }
+  #shiten button { font: 700 13px var(--hon); padding: 6px 14px; border-width: 2px; }
+  #shiten button[aria-pressed="true"] { background: var(--kami); color: var(--ai); }
   #gosen { height: 230px; } #vib { height: 190px; } #piano { height: 96px; }
   .futari { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; } #bass, #drums { height: 150px; }
   @media (max-width: 640px) { .futari { grid-template-columns: 1fr; } }
+  .hensei { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font: 700 14px var(--hon); letter-spacing: .1em; }
+  .hensei select { font: 400 15px var(--hon); letter-spacing: 0; padding: 8px 10px; background: var(--ai2); color: var(--kami); border: 2px solid var(--kami); border-radius: 0; }
+  .hensei span { font-weight: 400; letter-spacing: 0; color: var(--usu); }
   .botan-gyou { display: flex; gap: 14px; flex-wrap: wrap; } #rokugaJou { margin: -14px 0 0; font-size: 14px; color: var(--usu); min-height: 1.6em; }
   button { align-self: flex-start; font: 700 17px var(--hon); padding: 12px 26px; border: 3px solid var(--kami); background: transparent; color: var(--kami); cursor: pointer; }
   button:hover:not(:disabled), button:focus-visible { background: var(--kami); color: var(--ai); outline: none; }
@@ -58,19 +66,24 @@
   </section>
   <div class="ima-gyou"><span id="yaku">待機中</span><span id="kai"></span></div>
   <section class="gakki">
-    <figure><figcaption>譜面<span><i style="background:var(--shu)"></i>ビブラフォン<i style="background:var(--ao)"></i>ピアノ<i style="background:var(--kami)"></i>ベース</span></figcaption><canvas id="gosen"></canvas></figure>
+    <figure id="butaiZu"><figcaption>ステージ<span>ソロの間は、その楽器へ寄ります</span></figcaption><canvas id="butai"></canvas>
+      <div id="shiten" role="group" aria-label="視点"><button data-s="jidou" aria-pressed="true">自動</button><button data-s="zen" aria-pressed="false">全体</button><button data-s="vib" data-h="quartet" aria-pressed="false">ビブラフォン</button><button data-s="pno" data-h="quartet trio" aria-pressed="false">ピアノ</button><button data-s="bass" data-h="quartet trio" aria-pressed="false">ベース</button><button data-s="org" data-h="organ" aria-pressed="false" hidden>オルガン</button><button data-s="gtr" data-h="organ" aria-pressed="false" hidden>ギター</button><button data-s="drums" aria-pressed="false">ドラム</button></div></figure>
+    <figure><figcaption>譜面<span id="hanrei"><i style="background:var(--shu)"></i><b>ビブラフォン</b><i style="background:var(--ao)"></i><b>ピアノ</b><i style="background:var(--kami)"></i><b>ベース</b></span></figcaption><canvas id="gosen"></canvas></figure>
+    <details id="heimen"><summary>平面の図(真上から見た鍵盤と音板)</summary><div class="gakki" style="margin-top:14px">
     <figure><figcaption>ビブラフォン<span><i style="background:var(--ao)"></i>左手<i style="background:var(--shu)"></i>右手</span></figcaption><canvas id="vib"></canvas></figure>
     <figure><figcaption>ピアノ<span><i style="background:var(--ao)"></i>和音<i style="background:var(--shu)"></i>旋律</span></figcaption><canvas id="piano"></canvas></figure>
     <div class="futari">
       <figure><figcaption>ベース<span>左が上駒、右ほど高い音</span></figcaption><canvas id="bass"></canvas></figure>
       <figure><figcaption>ドラム<span>上から見た配置</span></figcaption><canvas id="drums"></canvas></figure>
     </div>
+    </div></details>
   </section>
   <div id="hyou"></div>
+  <label class="hensei">編成<select id="hensei"><option value="omakase">おまかせ(曲ごとに替わる)</option><option value="quartet">カルテット(ビブラフォン入り)</option><option value="trio">ピアノトリオ</option><option value="organ">オルガントリオ(オルガン・ギター・ドラム)</option></select><span id="henseiJou"></span></label>
   <div class="botan-gyou"><button id="botan">演奏を始める</button><button id="rokuga">新しい曲を頭から MP4 に収録</button></div>
   <p id="rokugaJou"></p>
   <details id="fu"><summary>いま鳴っている譜面(walzer の曲として書いたもの)</summary><pre id="fumen"></pre></details>
-  <footer>音は <a href="https://github.com/DominikScholz/walzer">walzer</a> (MIT) が鳴らしています。ピアノとビブラフォンは VCSL (CC0)、ベースは FluidR3 (MIT)、ドラムは uzu-drumkit と Sonic Pi (CC0)。</footer>
+  <footer>音は <a href="https://github.com/DominikScholz/walzer">walzer</a> (MIT) が鳴らしています。ピアノとビブラフォンは VCSL (CC0)、ベースは FluidR3 (MIT)、ギターは tonejs-instruments の guitar-electric (Nicholaus P. Brosowsky、CC BY 3.0)、オルガンは合成音、ドラムは uzu-drumkit と Sonic Pi (CC0)。</footer>
 </main>
 <script type="module" src="app.js"></script>
 </body>
