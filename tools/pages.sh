@@ -5,8 +5,8 @@ node -e 'require("./walzer/node_modules/esbuild").build({entryPoints:["web/main.
 cp web/index.html docs/
 rsync -a --delete walzer/public/engine/ docs/engine/
 rsync -a --delete --exclude gtr walzer/public/audio/ docs/audio/
-mkdir -p docs/audio/gtr && rsync -a dist/audio/gtr/ docs/audio/gtr/
+mkdir -p docs/audio/gtr && rm -f docs/audio/gtr/*.mp3; rsync -a --include '*.flac' --exclude '*' dist/audio/gtr/ docs/audio/gtr/
 cp walzer/LICENSE docs/engine/LICENSE-walzer.txt; cp walzer/public/THIRD_PARTY_NOTICES.txt docs/engine/
-printf 'guitar-electric: tonejs-instruments (Nicholaus P. Brosowsky), CC BY 3.0\nhttps://github.com/nbrosowsky/tonejs-instruments\n' > docs/audio/gtr/CREDITS.txt
+printf 'guitar-electric: tonejs-instruments (Nicholaus P. Brosowsky), CC BY 3.0\nhttps://github.com/nbrosowsky/tonejs-instruments\nChanged: leading silence (about 27 ms) trimmed, re-encoded as FLAC.\n' > docs/audio/gtr/CREDITS.txt
 touch docs/.nojekyll
 du -sh docs

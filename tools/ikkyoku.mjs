@@ -3,7 +3,7 @@ import { writeFileSync } from "node:fs";
 import { ransuu, tsukuruKyoku, shinkou, ensou, owari, kaku, ireru, yakuNa, GAKKI, setKan } from "../combo.js";
 if (process.env.KAN) setKan(JSON.parse(process.env.KAN));   // KAN='{"oto":"gm_trumpet","lo":55,"hi":82,"tema":0}' で管を替える
 const seed = +process.argv[2] || 1, out = process.argv[3] || "tameshi/ikkyoku.music.js";
-const r = ransuu(seed), kyoku = tsukuruKyoku(r, null, process.argv[4] || null), yaku = shinkou(kyoku, r).slice(0, +process.env.KAZU || 99), jou = {};   // KAZU=5 なら頭から 5 コーラスだけ
+const r = ransuu(seed), kyoku = tsukuruKyoku(r, null, process.argv[4] || null), yaku = shinkou(kyoku, r).slice(+process.env.KARA || 0, +process.env.KAZU || 99), jou = {};   // KAZU=5 なら頭から 5 コーラスだけ
 const zen = yaku.length * kyoku.nagasa + 2, wa = {}; let bar = 0; const kazu = {};
 console.log(kyoku.dai, "|", kyoku.henseiNa, kyoku.kata.na, kyoku.chou, kyoku.tempo, "bpm", kyoku.nagasa, "小節", "swing", kyoku.swing.toFixed(3));
 console.log(kyoku.shousetsu.map(b => b.map(c => c.na).join(" ")).join(" | "));

@@ -106,7 +106,7 @@ async function hajimeru(rokuga) {
     const zen = (lo, hi) => { let s = []; for (let m = lo; m <= hi; m += 2) s.push(m); return s.join(" "); };
     const jumbi = `import { note, song, sound, samples } from "walzerjs";
 const a = note("${zen(24, 96)}").sound("grand").gain(0); const v = note("${zen(48, 96)}").sound("vibraphone").gain(0);
-const b = note("${zen(26, 58)}").sound("gm_acoustic_bass").gain(0); const sx = note("${zen(44, 78)}").sound("gm_tenor_sax").gain(0); samples(${JSON.stringify({ gtrE: Object.fromEntries(["E2", "A2", "C3", "Fs3", "A3", "C4", "Fs4", "A4", "C5", "Ds5", "A5", "C6"].map(f => [f.toLowerCase(), f + ".mp3"])) })}, "${GTR_BASE}"); const g = note("${zen(40, 84)}").sound("gtrE").gain(0); const d = sound("rd hh kickSoft snareSoft ht mt lt cr").gain(0);
+const b = note("${zen(26, 58)}").sound("gm_acoustic_bass").gain(0); const sx = note("${zen(44, 78)}").sound("gm_tenor_sax").gain(0); samples(${JSON.stringify({ gtrE: Object.fromEntries(["E2", "A2", "C3", "Fs3", "A3", "C4", "Fs4", "A4", "C5", "Ds5", "A5", "C6"].map(f => [f.toLowerCase(), f + ".flac"])) })}, "${GTR_BASE}"); const g = note("${zen(40, 84)}").sound("gtrE").gain(0); const d = sound("rd hh kickSoft snareSoft ht mt lt cr").gain(0);
 export default song({ bpm: 120, bars: 1 }, { a, v, b, sx, g, d });`;
     await player.load(jumbi);
     kakitasu(); const ky = tempoNo(0); J.kyokuTempo = J.okutta = ky.tempo; J.swing = ky.swing; J.src = genkou(ky);
@@ -271,7 +271,7 @@ function egakuGosen(d, m) {
 }
 // ギターの和音は音の上では弦ごとの 4 パートに分かれている。絵と譜面では、同じ位置の音を 1 つの和音に戻す
 const GTR = ["gtr", "gtr2", "gtr3", "gtr4"];
-function gtrAwase(es) { const m = new Map(); for (const e of es) { const k = Math.round(e.t * 100); if (m.has(k)) m.get(k).p.push(...e.p); else m.set(k, { ...e, p: [...e.p] }); } return [...m.values()].map(e => ({ ...e, p: e.p.sort((a, b) => a - b) })).sort((a, b) => a.t - b.t); }
+function gtrAwase(es) { const m = new Map(); for (const e0 of es) { if (e0.tsuzuki) continue; const e = e0.miseD ? { ...e0, d: e0.miseD } : e0;   /* 揺らすために 2 つに分けた音は 1 つに戻して見せる */ const k = Math.round(e.t * 100); if (m.has(k)) m.get(k).p.push(...e.p); else m.set(k, { ...e, p: [...e.p] }); } return [...m.values()].map(e => ({ ...e, p: e.p.sort((a, b) => a - b) })).sort((a, b) => a.t - b.t); }
 // ---- 立体のステージ: ソロの間はその楽器へ寄る ----
 let butai = null, erabi = "jidou";
 try { butai = tsukuruButai($("#butai")); } catch (e) { J.e3d = String(e); $("#butaiZu").hidden = true; $("#heimen").open = true; }
