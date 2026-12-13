@@ -51,3 +51,7 @@ python3 -m http.server 8000 --directory docs
 - ドラム: uzu-drumkit と Sonic Pi (CC0)
 
 それぞれの許諾文は `docs/audio/` と `docs/engine/` に置いてある。
+
+## ライセンス
+
+このリポジトリのコードは MIT ライセンス([LICENSE](LICENSE))。walzer と音源はそれぞれの許諾に従う(上の「音源の出どころ」と `docs/audio/`、`docs/engine/` を参照)。
