@@ -123,7 +123,9 @@ export default song({ bpm: 120, bars: 1 }, { a, v, b, sx, g, d });`;
 }
 
 // ---- 楽器の絵: いま鳴っている輪の音を、鳴る時刻に合わせて鍵盤とビブラフォンに映す ----
-const iro = (na) => getComputedStyle(document.documentElement).getPropertyValue(na).trim();
+// 色は CSS の値を読むが、読めなかったときのために同じ値をここにも持つ(iPhone の Safari は、外のスタイルシートを読み込み中だと空を返すことがある。空のままだと音符に色が乗らない)
+const IRO0 = { "--kami": "#f1ede2", "--shu": "#ff6a2b", "--ao": "#7fc4ff", "--ai": "#0d2b52" };
+const iro = (na) => getComputedStyle(document.documentElement).getPropertyValue(na).trim() || IRO0[na];
 const IRO = { kami: iro("--kami"), shu: iro("--shu"), ao: iro("--ao"), ai: iro("--ai") };
 const KURO = [1, 3, 6, 8, 10], mod12 = (m) => ((m % 12) + 12) % 12, kuro = (m) => KURO.includes(mod12(m));
 function kanbasu(id, m) { if (m) return m; const c = $(id), k = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
