@@ -684,8 +684,23 @@ function ensouJojou(kyoku, yaku, r, jou) {
 
 // 管の吹き方: 句の頭は柔らかく吹き始める。8 分の流れでは裏を舌で突き、表へは息でつなぐ(立ち上がりを遅くして吹き直しに聞こえないように)。
 // 句の頭や長い音はときどき下からしゃくる。長い音は揺らす。強く吹くほど明るい。舌で突いた音には息の音をうっすら重ねる(saxI)
-function saxFuku(tr, r) {
-  const es = tr.sax.sort((a, b) => a.t - b.t); tr.saxI = []; let owari = -99, mae = null;
+// 息継ぎ(2026-12-13 持ち主「サックスにも息継ぎの休符が必要」)。吹きつづけられるのは 4.5 秒ほど(2〜4 小節の間)。それを超える前に、近くの長い音を早めに切るか、裏の 8 分を 1 つ抜いて吸う。乱数は使わない
+function ikitsugi(es, tempo) {
+  es.sort((a, b) => a.t - b.t); const kagiri = Math.max(96, Math.min(192, Math.round(0.9 * tempo))); let h = 0;
+  for (let i = 0; i < es.length - 1; i++) { const e = es[i], n = es[i + 1];
+    if (n.t - (e.t + e.d) >= 4) { h = i + 1; continue; }
+    if (n.t + n.d - es[h].t <= kagiri) continue;
+    let k = -1; for (let j = h; j <= i; j++) if (es[j].d >= 12 && es[j + 1].t - es[h].t >= 48 && (k < 0 || es[j].d >= es[k].d)) k = j;
+    if (k >= 0) { es[k].d = es[k + 1].t - 6 - es[k].t; h = k + 1; i = k; continue; }
+    let nuku = -1; for (let j = i; j > h + 2; j--) if (es[j].t % 12 === 8 || es[j].t % 12 === 6) { nuku = j; break; }
+    if (nuku < 0 && i > h) nuku = i;
+    if (nuku >= 0) { es.splice(nuku, 1); h = nuku; i = nuku - 1; } }
+  return es;
+}
+function saxFuku(tr, r, tempo = 140, nagasa = 0) {
+  const es = ikitsugi(tr.sax, tempo); tr.sax = es; tr.saxI = [];
+  { const m = es[es.length - 1]; if (m && nagasa && m.t + m.d > nagasa * 48 - 4 && m.d >= 8) m.d = nagasa * 48 - (m.d >= 12 ? 6 : 4) - m.t; }   // コーラスの終わりでも吸う
+  let owari = -99, mae = null;
   for (const e of es) { const atama = !mae || e.t - owari >= 6, tsunagi = mae && e.t - owari <= 1, ura = e.t % 12 === 8, slur = tsunagi && !ura && e.d <= 8 && r.chance(0.75);
     e.at = atama ? 0.022 : slur ? 0.05 : 0.012; e.sl = (atama && r.chance(0.3)) || (!atama && e.d >= 10 && r.chance(0.2)) ? -1 : 0; e.sd = 0.09;
     e.vb = e.d >= 12 ? Math.round((0.12 + r() * 0.1) * 100) / 100 : 0; e.rl = e.d >= 8 ? 0.12 : 0.06; e.le = Math.round((0.15 + 1.1 * Math.min(1, e.v)) * 10) / 10;
@@ -742,7 +757,7 @@ export function ensou(kyoku, yaku, r, jou) {
   // 左手は pnoL のまま別のパートで鳴らす。1 つのパートは 1 本の列なので、旋律と混ぜると旋律が鳴っている間の和音が全部落ちる
   jou.bass = yaku.dare === "bass" ? 40 : tr.bass.length ? tr.bass[tr.bass.length - 1].p[0] : jou.bass;
   jou.vib = tr[kan].length ? tr[kan][tr[kan].length - 1].p[0] : jou.vib; jou.pno = 76;
-  if (sax) saxFuku(tr, r);
+  if (sax) saxFuku(tr, r, kyoku.tempo, n);
   return tr;
 }
 
