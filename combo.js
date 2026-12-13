@@ -557,7 +557,7 @@ function gtrBarasu(tr, r, kyoku = null) {
       tr.gtr.push(oto); maeOto = oto; owari = e.t + e.d;
       if (kyoku && e.d >= 14) { const okure = Math.max(8, Math.round(oto.d * 0.45)), nokori = 48 - (e.t % 48);
         if (okure + 4 <= nokori && oto.d - okure >= 4) { const yure = (0.1 + r() * 0.1) * (p < 52 ? 0.5 : p < 59 ? 0.75 : 1);
-          const ato = { ...oto, t: e.t + okure, d: oto.d - okure, nagasa: e.d - okure, sl: 0, n: 0, at: 0.02, le: 0, vb: yure, bg: Math.round(okure * 5 / kyoku.tempo / 4.26 * 1000) / 1000, tsuzuki: true };
+          const ato = { ...oto, t: e.t + okure, d: oto.d - okure, nagasa: e.d - okure, sl: 0, sd: 0.09, pa: 1 /* アームを使わないギターの揺れは上にしか振れない。中心を揺れ幅ぶん上げる */, n: 0, at: 0.02, le: 0, vb: yure, bg: Math.round(okure * 5 / kyoku.tempo / 4.26 * 1000) / 1000, tsuzuki: true };
           tr.gtr.push(ato); oto.miseD = oto.d; oto.d = okure; oto.nagasa = okure; oto.rl = 0.02; maeOto = ato; } }
       mae = e; continue; }
     // 和音。細かく刻むときは弦の間をほぼ詰めて短く切り、歯切れよく。長く伸ばすときはゆっくり鳴らし下ろして響かせる。間の幅は毎回変える
@@ -783,7 +783,7 @@ const suu = (x) => { const s = (Math.round(x * 1000) / 1000).toString(); return 
 export function shousetsuMoji(es, haku, swing) {
   es = es.filter(e => e.t >= 0 && e.t < 48).sort((a, b) => a.t - b.t);
   // 音の列はそのまま並べる。値の列は、同じ値が続く所と休みをまとめて文字数を減らす(値は音の頭でしか読まれないので、休みはどちらの値でもよい)
-  const o = [], retsu = Array.from({ length: 11 }, () => []), HAJIME = [".5", "0", "0", "0", ".2", ".08", "2", "3", "0", ".002", "0"]; let ima = 0;
+  const o = [], retsu = Array.from({ length: 12 }, () => []), HAJIME = [".5", "0", "0", "0", ".2", ".08", "2", "3", "0", ".002", "0", "0"]; let ima = 0;
   const oku = (a, w, ...ne) => { if (w <= 0) return; o.push(a + (w === 1 ? "" : "@" + w));
     retsu.forEach((rs, i) => { const x = ne[i], mae = rs[rs.length - 1];
       if (x === undefined) { if (mae) mae[1] += w; else rs.push([null, w]); }                 // 休み: 前の値を延ばす。頭の休みは次の音の値に寄せる
@@ -796,11 +796,11 @@ export function shousetsuMoji(es, haku, swing) {
     const na = typeof e.p === "string" ? e.p : e.p.length > 1 ? "[" + e.p.map(OTO_NA).join(",") + "]" : OTO_NA(e.p[0]);
     let zr = (e.yurui || 0) + (e.n || 0);
     if (e.t % 12 === 8 && !e.san) zr += (swing - 2 / 3) * haku;                // 裏拍をテンポに合った位置へ寄せる
-    oku(na, w, suu(Math.round(e.v * 100) / 100), suu(zr), suu(e.sl || 0), suu(e.vb || 0), suu(e.rl ?? 0.2), suu(e.sd ?? 0.08), suu(e.os ?? 2), suu(e.lq ?? 3), suu(e.le ?? 0), suu(e.at ?? 0.002), suu(e.bg ?? 0)); ima = e.t + w;
+    oku(na, w, suu(Math.round(e.v * 100) / 100), suu(zr), suu(e.pa ? -(e.vb || 0) : e.sl || 0), suu(e.vb || 0), suu(e.rl ?? 0.2), suu(e.sd ?? 0.08), suu(e.os ?? 2), suu(e.lq ?? 3), suu(e.le ?? 0), suu(e.at ?? 0.002), suu(e.bg ?? 0), suu(e.pa || 0)); ima = e.t + w;
   }
   oku("~", 48 - ima);
-  const [tsuyosa, zure, suberi, yure, hanashi, haya, oshi, yama, akarusa, tachi, hajime] = retsu.map(tsunagu);
-  return { oto: o.join(" "), tsuyosa, zure, suberi, yure, hanashi, haya, oshi, yama, akarusa, tachi, hajime };
+  const [tsuyosa, zure, suberi, yure, hanashi, haya, oshi, yama, akarusa, tachi, hajime, ikari] = retsu.map(tsunagu);
+  return { oto: o.join(" "), tsuyosa, zure, suberi, yure, hanashi, haya, oshi, yama, akarusa, tachi, hajime, ikari };
 }
 
 const NEIRO = {                                   // 楽器ごとの鳴らし方
@@ -820,7 +820,7 @@ const NEIRO = {                                   // 楽器ごとの鳴らし方
   // 歪みは音量の後に掛かるので、gain で押し込み、コンプ(声ごと)で粒をそろえ、postgain で全体の大きさを決める
   // ギター: 弦 4 本ぶんの同じ音作り。slowhand-infinity のやり方をジャズ向けに: 実物の録音を鳴らし、キャビネットのように低域と高域を切り、
   // ごく軽く歪ませて粒をそろえる。音の頭にはピックが弦に当たる音を重ねる。フレーズの頭は下から滑り込み、長い音は揺らす(音ごとに指定)
-  ...Object.fromEntries(["gtr", "gtr2", "gtr3", "gtr4"].map((g) => [g, (s) => `note(${s.oto}).sound("gtrE")${g === "gtr" ? `.begin(${s.hajime})` : ""}.velocity(${s.tsuyosa}).nudge(${s.zure}).penv(${s.suberi}).pdecay(${g === "gtr" ? s.haya : ".08"}).vib(5.2).vibmod(${g === "gtr" ? s.yure : 0}).gate(1).attack(${g === "gtr" ? s.tachi : ".002"}).release(${s.hanashi}).hpf(150).lpf(${GTR_TONE.lpf}).lpq(${g === "gtr4" ? GTR_TONE.q : s.yama}).lpenv(${g === "gtr4" ? 0 : s.akarusa}).lpattack(.001).lpdecay(.3).lpsustain(.5).gain(${g === "gtr4" ? GTR_TONE.oshi : s.oshi}).triode(.6).set({ compressor: -24, compressorRatio: 3, compressorKnee: 10, compressorAttack: .004, compressorRelease: .12 }).postgain(GTR_GAIN).pan(.36).room(${GTR_TONE.room}).roomsize(${GTR_TONE.roomsize}).roomlp(${GTR_TONE.roomlp}).bus(2)`.replace("GTR_GAIN", GTR_GAIN)])),
+  ...Object.fromEntries(["gtr", "gtr2", "gtr3", "gtr4"].map((g) => [g, (s) => `note(${s.oto}).sound("gtrE")${g === "gtr" ? `.begin(${s.hajime})` : ""}.velocity(${s.tsuyosa}).nudge(${s.zure}).penv(${s.suberi}).pdecay(${g === "gtr" ? s.haya : ".08"})${g === "gtr" ? `.panchor(${s.ikari})` : ""}.vib(5.2).vibmod(${g === "gtr" ? s.yure : 0}).gate(1).attack(${g === "gtr" ? s.tachi : ".002"}).release(${s.hanashi}).hpf(150).lpf(${GTR_TONE.lpf}).lpq(${g === "gtr4" ? GTR_TONE.q : s.yama}).lpenv(${g === "gtr4" ? 0 : s.akarusa}).lpattack(.001).lpdecay(.3).lpsustain(.5).gain(${g === "gtr4" ? GTR_TONE.oshi : s.oshi}).triode(.6).set({ compressor: -24, compressorRatio: 3, compressorKnee: 10, compressorAttack: .004, compressorRelease: .12 }).postgain(GTR_GAIN).pan(.36).room(${GTR_TONE.room}).roomsize(${GTR_TONE.roomsize}).roomlp(${GTR_TONE.roomlp}).bus(2)`.replace("GTR_GAIN", GTR_GAIN)])),
   gtrQ: (s) => `sound(${s.oto}).bpf(2800, 2.5).adsr(.02, .09, 0, .02).velocity(${s.tsuyosa}).nudge(${s.zure}).gain(.05).pan(.36)`,
   gtrP: (s) => `sound(${s.oto}).hpf(2500).adsr(.001, .02, 0, .01).velocity(${s.tsuyosa}).nudge(${s.zure}).gain(.05).pan(.36)`,
   pnoL: (s) => `note(${s.oto}).sound("grand").velocity(${s.tsuyosa}).nudge(${s.zure}).gate(1).release(${s.hanashi}).gain(.42).pan(.34).room(.16)`,
@@ -841,7 +841,7 @@ const GTR_OTO = { e2: "E2", a2: "A2", c3: "C3", fs3: "Fs3", a3: "A3", c4: "C4", 
 export function kaku(wa, bars, tempo, swing, dai = "Combo", gtrBase = "audio/gtr/") {
   const haku = 60 / tempo, gyou = [];
   for (const g of GAKKI) {
-    const m = { oto: [], tsuyosa: [], zure: [], suberi: [], yure: [], hanashi: [], haya: [], oshi: [], yama: [], akarusa: [], tachi: [], hajime: [] }; let aru = false;
+    const m = { oto: [], tsuyosa: [], zure: [], suberi: [], yure: [], hanashi: [], haya: [], oshi: [], yama: [], akarusa: [], tachi: [], hajime: [], ikari: [] }; let aru = false;
     for (let b = 0; b < bars; b++) { const es = wa[g]?.[b] || []; if (es.length) aru = true; const s = shousetsuMoji(es, haku, swing); for (const k in m) m[k].push("[" + s[k] + "]"); }
     if (!aru) continue;
     const s = Object.fromEntries(Object.entries(m).map(([k, a]) => [k, '"<' + a.join(" ") + '>"']));
