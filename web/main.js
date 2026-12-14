@@ -273,7 +273,7 @@ function egakuGosen(d, m) {
 const GTR = ["gtr", "gtr2", "gtr3", "gtr4"];
 function gtrAwase(es) { const m = new Map(); for (const e0 of es) { if (e0.tsuzuki) continue; const e = e0.miseD ? { ...e0, d: e0.miseD } : e0;   /* 揺らすために 2 つに分けた音は 1 つに戻して見せる */ const k = Math.round(e.t * 100); if (m.has(k)) m.get(k).p.push(...e.p); else m.set(k, { ...e, p: [...e.p] }); } return [...m.values()].map(e => ({ ...e, p: e.p.sort((a, b) => a - b) })).sort((a, b) => a.t - b.t); }
 // ---- 立体のステージ: ソロの間はその楽器へ寄る ----
-let butai = null, erabi = "jidou";
+let butai = null, erabi = "jidou", teAppu = false;   // teAppu = 鍵盤や指板を触って入れた手元のアップ
 try { butai = tsukuruButai($("#butai")); } catch (e) { J.e3d = String(e); $("#butaiZu").hidden = true; $("#heimen").open = true; }
 // いま誰が主役か。テーマは全体、ソロはその楽器、4 小節交換は 4 小節ごとに奏者とドラム、入りはドラム。切り替えは 8 分音符ひとつ早めに始める
 function shuyaku(d) {
@@ -284,7 +284,7 @@ function shuyaku(d) {
   const tsugi = J.hyou[abs + n - (h.b || 0)], n0 = y.netsu ?? 0.4, n1 = tsugi && tsugi.kyoku === h.kyoku && tsugi.yaku.shu === y.shu && tsugi.yaku.dare === y.dare ? tsugi.yaku.netsu : n0;
   const ba = { shu: y.shu, dare: y.dare, netsu: n0 + (n1 - n0) * Math.min(1, ((h.b || 0) + d.tick / 48) / n), key: h.kyoku.key, tan: h.kyoku.kata?.shu === "minor", fuu: h.kyoku.fuu };
   if (y.shu === "hajime") return { doko: "drums", yoko: 0, hensei, ba };
-  if (y.shu === "solo") return { doko: y.dare, yoko: y.dare === "bass" ? 0 : y.kai % 2 ? 0.8 : -0.8, hensei, ba };
+  if (y.shu === "solo") return { doko: y.dare, yoko: y.dare === "bass" ? 0 : y.kai % 2 ? 0.8 : -0.8, hensei, ba, appu: (h.b || 0) % 4 >= 2 };   // 4 小節のうち後ろの 2 小節は手元のアップ
   if (y.shu === "yon") { const dare = yonDare(h.kyoku, y, h.b); return { doko: dare, yoko: dare === "drums" ? -0.5 : 0.5, hensei, ba: { ...ba, dare } }; }
   return { doko: "zen", yoko: 0, hensei, ba };
 }
@@ -293,13 +293,16 @@ function egakuButai(d) {
   const c = butai.canvas, k = Math.min(2, window.devicePixelRatio || 1);
   if (roku) butai.ookisa(RW, BH); else butai.ookisa(Math.max(2, Math.round(c.clientWidth * k)), Math.max(2, Math.round(c.clientHeight * k)));
   const s = d ? shuyaku(d) : { doko: "zen", yoko: 0, hensei: HENSEI[$("#hensei").value] ? HENSEI[$("#hensei").value].moto || $("#hensei").value : "quartet" }; J.shuyaku = s.doko; J.hensei = s.hensei;
-  J.iro = butai.egaku({ d, mado: (g) => g === "gtr" ? gtrAwase(GTR.flatMap(k => mado(k, d.w))) : mado(g, d.w), shiten: erabi === "jidou" ? s.doko : erabi, yoko: erabi === "jidou" ? s.yoko : 0, hensei: s.hensei, ba: s.ba });
+  J.iro = butai.egaku({ d, mado: (g) => g === "gtr" ? gtrAwase(GTR.flatMap(k => mado(k, d.w))) : mado(g, d.w), shiten: erabi === "jidou" ? s.doko : erabi, yoko: erabi === "jidou" ? s.yoko : 0, hensei: s.hensei, ba: s.ba, appu: erabi === "jidou" ? !!s.appu : teAppu });
   if (J.maeHensei !== s.hensei) { J.maeHensei = s.hensei;          // 編成が替わったら、視点のボタンと譜面の凡例を合わせる
     document.querySelectorAll("#shiten button[data-h]").forEach((o) => { o.hidden = !o.dataset.h.includes(s.hensei); if (o.hidden && erabi === o.dataset.s) $("#shiten [data-s=jidou]").click(); });
     const na = { quartet: ["ビブラフォン", "ピアノ", "ベース"], trio: ["", "ピアノ", "ベース"], sax: ["テナーサックス", "ピアノ", "ベース"], organ: ["オルガン", "ギター", "オルガンの左手"] }[s.hensei];
     document.querySelectorAll("#hanrei b").forEach((o, i) => { o.textContent = na[i]; o.previousElementSibling.hidden = !na[i]; }); }
 }
-document.querySelectorAll("#shiten button").forEach((b) => { b.onclick = () => { erabi = b.dataset.s; document.querySelectorAll("#shiten button").forEach(o => o.setAttribute("aria-pressed", o === b)); if (!player) egakuGakki(); }; });
+document.querySelectorAll("#shiten button").forEach((b) => { b.onclick = () => { erabi = b.dataset.s; teAppu = false; document.querySelectorAll("#shiten button").forEach(o => o.setAttribute("aria-pressed", o === b)); if (!player) ugokasu(); }; });
+// 待機中は 1 枚ずつしか描かないので、視点を変えたらカメラが着くまで 2 秒ほど描きつづける
+let ugokiMade = 0; function ugokasu() { const hajime = !ugokiMade || performance.now() > ugokiMade; ugokiMade = performance.now() + 2000; if (!hajime) return;
+  const mawasu = () => { if (player || performance.now() > ugokiMade) return; egakuGakki(); requestAnimationFrame(mawasu); }; requestAnimationFrame(mawasu); }
 function egakuGakki() { const d = player ? imaDoko() : null; egakuButai(d); egakuGosen(d); if (!butai || $("#heimen").open) { egakuVib(d); egakuPiano(d); egakuBass(d); egakuDrums(d); } if (roku) egakuRokuga(d); }
 
 // ---- 収録: 画面を 1 枚の絵(1920×1080)に組み直し、音と一緒に MP4 にする ----
@@ -382,3 +385,18 @@ egakuGakki(); addEventListener("resize", () => { if (!player) egakuGakki(); });
 if (HENSEI[q.get("hensei")]) $("#hensei").value = q.get("hensei");
 $("#hensei").onchange = () => { $("#henseiJou").textContent = player ? "次の曲から変わります" : ""; if (!player) egakuGakki(); };
 $("#botan").onclick = () => hajimeru(false); $("#rokuga").onclick = () => hajimeru(true);
+
+// 舞台の楽器を触るとそのパートへ寄り、寄った楽器の鍵盤や指板を触るとさらに手元のアップになる。アップでもう一度触るか、何も無い所を触ると自動へ戻る(無限フュージョン機関と同じ操作)
+{ const c = $("#butai"); let osu = null; const jidou = () => { $("#shiten [data-s=jidou]").click(); if (!player) ugokasu(); };
+  c.addEventListener("pointerdown", (e) => { osu = { x: e.clientX, y: e.clientY }; });
+  c.addEventListener("pointerup", (e) => { if (!butai || !osu || Math.hypot(e.clientX - osu.x, e.clientY - osu.y) > 8) return; osu = null;
+    if (teAppu) return jidou();
+    const r = c.getBoundingClientRect(), miru = (dx, dy) => butai.ataru((e.clientX + dx - r.left) / r.width * 2 - 1, -((e.clientY + dy - r.top) / r.height * 2 - 1));
+    let a = miru(0, 0); const mawari = [];   // 棹は細くて当てにくいので、外れたらまわりも探す
+    if (!a || (a.na === erabi && !a.temoto)) for (const rr of [12, 24]) for (let k = 0; k < 8; k++) { const h = miru(Math.cos(k * Math.PI / 4) * rr, Math.sin(k * Math.PI / 4) * rr); if (h) mawari.push(h); }
+    a = mawari.find(h => h.na === erabi && h.temoto) || a || mawari[0];
+    if (!a) return jidou();
+    const b = $(`#shiten [data-s=${a.na}]`); if (!b || b.hidden) return;
+    const onaji = erabi === a.na; if (onaji && !a.kanou) return jidou();
+    b.click(); teAppu = onaji && a.temoto; if (!player) ugokasu(); });
+  c.addEventListener("pointermove", (e) => { if (!butai) return; const r = c.getBoundingClientRect(); c.style.cursor = butai.ataru((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1)) ? "pointer" : ""; }); }
