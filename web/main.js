@@ -303,7 +303,8 @@ document.querySelectorAll("#shiten button").forEach((b) => { b.onclick = () => {
 // 待機中は 1 枚ずつしか描かないので、視点を変えたらカメラが着くまで 2 秒ほど描きつづける
 let ugokiMade = 0; function ugokasu() { const hajime = !ugokiMade || performance.now() > ugokiMade; ugokiMade = performance.now() + 2000; if (!hajime) return;
   const mawasu = () => { if (player || performance.now() > ugokiMade) return; egakuGakki(); requestAnimationFrame(mawasu); }; requestAnimationFrame(mawasu); }
-function egakuGakki() { const d = player ? imaDoko() : null; egakuButai(d); egakuGosen(d); if (!butai || $("#heimen").open) { egakuVib(d); egakuPiano(d); egakuBass(d); egakuDrums(d); } if (roku) egakuRokuga(d); }
+let saigoE = 0;   // 最後に描いた時刻
+function egakuGakki() { saigoE = performance.now(); const d = player ? imaDoko() : null; egakuButai(d); egakuGosen(d); if (!butai || $("#heimen").open) { egakuVib(d); egakuPiano(d); egakuBass(d); egakuDrums(d); } if (roku) egakuRokuga(d); }
 
 // ---- 収録: 画面を 1 枚の絵(1920×1080)に組み直し、音と一緒に MP4 にする ----
 let roku = null;
@@ -377,10 +378,13 @@ function rokugaHajime(ky) {
     $("#rokugaJou").textContent = `収録しました: ${na}　${(blob.size / 1e6).toFixed(1)} MB${mp4 ? "" : "(このブラウザは MP4 で録れないため WebM)"}`;
     if (!q.get("mute")) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = na; a.click(); }
     const rb = $("#rokuga"); rb.disabled = false; rb.textContent = "新しい曲を頭から MP4 に収録"; rb.onclick = () => hajimeru(true); };
-  const t0 = performance.now(); roku = { x: c.getContext("2d"), rec, kyoku: ky }; egakuRokuga(null); rec.start(1000);
-  $("#rokugaJou").textContent = "収録中… 止めるまで何曲でも録り続けます。タブを前に出したままにしてください";
+  // タブが裏へ回ったり窓が隠れたりすると requestAnimationFrame が止まり、収録の絵が固まる。裏でも止まらない Worker の時計で描きつづける
+  let tokei = null; try { tokei = new Worker(URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 33)"], { type: "text/javascript" }))); let n = 0;
+    tokei.onmessage = () => { if (!roku || !player) return; if (performance.now() - saigoE > 90) { egakuGakki(); if (++n % 3 === 0) mawaru(); } }; } catch (e) {}
+  const t0 = performance.now(); roku = { x: c.getContext("2d"), rec, kyoku: ky, tokei }; egakuRokuga(null); rec.start(1000);
+  $("#rokugaJou").textContent = "収録中… 止めるまで何曲でも録り続けます。タブは前に出したままが確実です";
 }
-function rokugaOwari() { if (!roku) return; const rec = roku.rec; roku = null; if (rec.state !== "inactive") rec.stop(); }
+function rokugaOwari() { if (!roku) return; const rec = roku.rec; if (roku.tokei) roku.tokei.terminate(); roku = null; if (rec.state !== "inactive") rec.stop(); }
 egakuGakki(); addEventListener("resize", () => { if (!player) egakuGakki(); });
 if (HENSEI[q.get("hensei")]) $("#hensei").value = q.get("hensei");
 $("#hensei").onchange = () => { $("#henseiJou").textContent = player ? "次の曲から変わります" : ""; if (!player) egakuGakki(); };
