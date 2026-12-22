@@ -49,6 +49,8 @@ python3 -m http.server 8000 --directory docs
 - ギター: tonejs-instruments の guitar-electric (Nicholaus P. Brosowsky、CC BY 3.0)
 - オルガン、ブラシ: 合成音
 - ドラム: uzu-drumkit と Sonic Pi (CC0)
+- ふたり組 B のベース: D. Smolken の Rubner(1958 年製 Otto Rubner、Karoryfer Samples、CC0)
+- ふたり組 B のドラム: Virtuosity Drums(Versilian Studios と Karoryfer Samples、演奏 Austin McMahon、CC0)。どちらも Google Creative Lab の agent-skills にある切り出しを、同梱の表どおりに調律と音量を直して使っている
 
 それぞれの許諾文は `docs/audio/` と `docs/engine/` に置いてある。
 

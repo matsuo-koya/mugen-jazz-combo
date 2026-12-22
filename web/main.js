@@ -1,7 +1,7 @@
 // 無限ジャズコンボの画面側。64 小節の輪を walzer に鳴らさせ、鳴っている所より先の小節だけを書き足し続ける。
 import { Player } from "../walzer/src/index.ts";
 import { tsukuruButai } from "./butai.js";
-import { ransuu, tsukuruKyoku, shinkou, ensou, owari, hairi, kaku, ireru, yakuNa, yonDare, HENSEI } from "../combo.js";
+import { ransuu, tsukuruKyoku, shinkou, ensou, owari, hairi, kaku, ireru, yakuNa, yonDare, HENSEI, RHYTHM, jzYomu } from "../combo.js";
 
 // walzer 0.2.0 は ±1 を少しでも超えた音源を無効として曲ごと止める。Chrome が MP3 を戻すと 1.00006 が 1 つ出る
 // (FluidR3 のウッドベース)ので、戻した直後に ±1 へ収める。
@@ -20,7 +20,9 @@ let player = null, kyoku = null, yakuNokori = [], jou = {}, kyokuBan = 0, okutte
 // 次に書くひとかたまり(入り 1 小節 / コーラス / 終わり 2 小節)
 function tsugi() {
   if (!kyoku || (!yakuNokori.length && kyoku.owatta)) {
-    kyoku = tsukuruKyoku(r, kyoku || maeKyoku, $("#hensei").value); kyoku.ban = ++kyokuBan; yakuNokori = shinkou(kyoku, r); jou = {};
+    kyoku = tsukuruKyoku(r, kyoku || maeKyoku, $("#hensei").value); kyoku.ban = ++kyokuBan;
+    // リズム隊: おまかせなら曲ごとに交代(種が同じなら同じ順)。曲を作る乱数は使わないので、音の並びは前と変わらない
+    { const e = $("#rhythm").value; kyoku.rhythm = e === "moto" || e === "shin" ? e : (seed + kyokuBan) % 2 ? "moto" : "shin"; kyoku.henseiNa += "　" + RHYTHM[kyoku.rhythm]; } yakuNokori = shinkou(kyoku, r); jou = {};
     if (q.get("tanshuku")) yakuNokori = yakuNokori.slice(0, 1);          // 試し用: テーマ 1 回だけの短い曲(?tanshuku=1)
     return { tr: hairi(kyoku, r), nagasa: 1, kyoku, yaku: { shu: "hajime" } };
   }
@@ -49,12 +51,13 @@ let modosu = null; const _tsugi = tsugi; tsugi = function () { if (modosu) { con
 
 const tempoNo = (bar) => (J.hyou[Math.min(bar, J.kakareta - 1)] || J.hyou[J.kakareta - 1]).kyoku;
 const GTR_BASE = new URL("audio/gtr/", location.href).href;
-const genkou = (ky) => 'import { note, song, sound, samples } from "walzerjs";\n' + kaku(J.wa, WA, ky.tempo, ky.swing, ky.dai, GTR_BASE);
+const JZ_BASE = new URL("audio/jz/", location.href).href;
+const genkou = (ky) => 'import { note, song, sound, samples } from "walzerjs";\n' + kaku(J.wa, WA, ky.tempo, ky.swing, ky.dai, GTR_BASE, ky.rhythm, JZ_BASE);
 
 async function okuru() {                         // 輪を書き直して渡す。walzer は次の小節の頭から新しい輪に替える
   if (okutteru) return; okutteru = true; yogore = false;
   try {
-    const ky = tempoNo(J.ima + 1), src = genkou(ky), t0 = performance.now();
+    const ky = tempoNo(J.ima + 1), src = genkou(ky), t0 = performance.now(); J.okuttaRhythm = ky.rhythm;
     const u = await player.update(src);
     if (ky.tempo !== J.kyokuTempo) { let nokori = u.at - player.position(); if (nokori < 0) nokori += WA * 240 / J.kyokuTempo;
       setTimeout(() => { J.kyokuTempo = ky.tempo; J.swing = ky.swing; }, Math.max(0, nokori * 1000)); }
@@ -71,7 +74,7 @@ function mawaru() {
   J.maeWa = w; const ima = J.mawari * WA + w;
   if (ima !== J.ima) { J.ima = ima; egaku(); }
   if (kakitasu()) yogore = true;
-  if (yogore || tempoNo(J.ima + 1).tempo !== J.okutta) okuru();
+  if (yogore || tempoNo(J.ima + 1).tempo !== J.okutta || tempoNo(J.ima + 1).rhythm !== J.okuttaRhythm) okuru();
 }
 
 // ---- 画面 ----
@@ -107,9 +110,10 @@ async function hajimeru(rokuga) {
     const jumbi = `import { note, song, sound, samples } from "walzerjs";
 const a = note("${zen(24, 96)}").sound("grand").gain(0); const v = note("${zen(48, 96)}").sound("vibraphone").gain(0);
 const b = note("${zen(26, 58)}").sound("gm_acoustic_bass").gain(0); const sx = note("${zen(44, 78)}").sound("gm_tenor_sax").gain(0); samples(${JSON.stringify({ gtrE: Object.fromEntries(["E2", "A2", "C3", "Fs3", "A3", "C4", "Fs4", "A4", "C5", "Ds5", "A5", "C6"].map(f => [f.toLowerCase(), f + ".flac"])) })}, "${GTR_BASE}"); const g = note("${zen(40, 84)}").sound("gtrE").gain(0); const d = sound("rd hh kickSoft snareSoft ht mt lt cr").gain(0);
-export default song({ bpm: 120, bars: 1 }, { a, v, b, sx, g, d });`;
+${jzYomu(JZ_BASE)} const jb = note("${zen(24, 58)}").sound("jzBass").gain(0); const jd = sound("${[["jzRide", 6], ["jzPedal", 2], ["jzKick", 4], ["jzSnare", 6]].map(([n, k]) => Array.from({ length: k }, (_, i) => n + ":" + i).join(" ")).join(" ")}").gain(0);
+export default song({ bpm: 120, bars: 1 }, { a, v, b, sx, g, d, jb, jd });`;
     await player.load(jumbi);
-    kakitasu(); const ky = tempoNo(0); J.kyokuTempo = J.okutta = ky.tempo; J.swing = ky.swing; J.src = genkou(ky);
+    kakitasu(); const ky = tempoNo(0); J.kyokuTempo = J.okutta = ky.tempo; J.okuttaRhythm = ky.rhythm; J.swing = ky.swing; J.src = genkou(ky);
     await player.load(J.src);
     if (rokuga) rokugaHajime(ky);
     await player.play(0);
@@ -387,6 +391,7 @@ function rokugaHajime(ky) {
 function rokugaOwari() { if (!roku) return; const rec = roku.rec; if (roku.tokei) roku.tokei.terminate(); roku = null; if (rec.state !== "inactive") rec.stop(); }
 egakuGakki(); addEventListener("resize", () => { if (!player) egakuGakki(); });
 if (HENSEI[q.get("hensei")]) $("#hensei").value = q.get("hensei");
+if (RHYTHM[q.get("rhythm")]) $("#rhythm").value = q.get("rhythm");   // ?rhythm=moto / shin
 $("#hensei").onchange = () => { $("#henseiJou").textContent = player ? "次の曲から変わります" : ""; if (!player) egakuGakki(); };
 $("#botan").onclick = () => hajimeru(false); $("#rokuga").onclick = () => hajimeru(true);
 

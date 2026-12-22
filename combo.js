@@ -850,19 +850,38 @@ const NEIRO = {                                   // 楽器ごとの鳴らし方
   brush: (s) => `sound(${s.oto}).hpf(3200).lpf(8000).adsr(.05, .12, .22, .06).velocity(${s.tsuyosa}).gain(.2).pan(.47).room(.14)`,   // ブラシでスネアをこする音
 };
 
+// リズム隊は 2 組いる。moto = 最初からのふたり(FluidR3 のベースと、あり物を合わせたドラム)、
+// shin = 2026-12-23 に入ったふたり(1958 年製 Otto Rubner のウッドベースと Virtuosity Drums のジャズキット、どちらも CC0 の録音)。
+// 弾く中身は同じで、音だけが違う。音量は楽器ごとに単独で書き出し、moto と同じ大きさ(LUFS)に合わせた値。
+export const RHYTHM = { moto: "ふたり組 A", shin: "ふたり組 B" };
+const JZ_BASS = [24, 27, 31, 34, 38, 41, 45, 48, 52, 55, 57], JZ_NA = (m) => ["c", "cs", "d", "ds", "e", "f", "fs", "g", "gs", "a", "as", "b"][m % 12] + (Math.floor(m / 12) - 1);
+// 強さで録音の層を選ぶ(弱・中・強)。同じ層の 2 本は、小節の中の位置で交互に使う(書き直しても同じ録音になる)
+const JZ_SOU = { rd: ["jzRide", [0.42, 0.7]], hh: ["jzPedal", []], kickSoft: ["jzKick", [0.65]], snareSoft: ["jzSnare", [0.4, 0.7]] };
+const jzOto = (e, b) => { const s = JZ_SOU[e.p]; if (!s) return e; return { ...e, p: `${s[0]}:${s[1].filter(x => e.v > x).length * 2 + ((Math.floor(e.t / 4) + b) & 1)}` }; };
+const NEIRO_SHIN = {
+  bass: (s) => `note(${s.oto}).sound("jzBass").velocity(${s.tsuyosa}).nudge(${s.zure}).gate(1).release(.09).gain(1.98).lpf(1800).room(.05)`,
+  ride: (s) => `sound(${s.oto}).velocity(${s.tsuyosa}).nudge(${s.zure}).gain(.76).hpf(500).pan(.56).room(.12)`,
+  hat: (s) => `sound(${s.oto}).velocity(${s.tsuyosa}).nudge(${s.zure}).gain(.83).hpf(2000).pan(.44).room(.08)`,
+  kick: (s) => `sound(${s.oto}).velocity(${s.tsuyosa}).gain(4.57).lpf(2500).room(.06)`,
+  snare: (s) => `sound(${s.oto}).velocity(${s.tsuyosa}).nudge(${s.zure}).gain(.63).lpf(7000).pan(.47).room(.14)`,
+};
+// 始める前に読ませておく行(画面側が使う)
+export const jzYomu = (jzBase) => `samples(${JSON.stringify({ jzBass: Object.fromEntries(JZ_BASS.map(m => [JZ_NA(m), m + ".flac"])) })}, ${JSON.stringify(jzBase + "rubner/")}); samples(${JSON.stringify(Object.fromEntries([["jzRide", "ride", 6], ["jzPedal", "pedal", 2], ["jzKick", "kick", 4], ["jzSnare", "snare", 6]].map(([n, f, k]) => [n, Array.from({ length: k }, (_, i) => `${f}-${i + 1}.flac`)])))}, ${JSON.stringify(jzBase + "drums/")});`;
+
 // 輪(小節の並び)を walzer の曲の文字列にする。wa[楽器][小節番号] = その小節の音の並び(位置は小節の頭から)
 // ギターの録音(slowhand-infinity と同じ tonejs-instruments の guitar-electric、CC BY 3.0)。置き場所は呼ぶ側が渡す
 const GTR_OTO = { e2: "E2", a2: "A2", c3: "C3", fs3: "Fs3", a3: "A3", c4: "C4", fs4: "Fs4", a4: "A4", c5: "C5", ds5: "Ds5", a5: "A5", c6: "C6" };
-export function kaku(wa, bars, tempo, swing, dai = "Combo", gtrBase = "audio/gtr/") {
-  const haku = 60 / tempo, gyou = [];
+export function kaku(wa, bars, tempo, swing, dai = "Combo", gtrBase = "audio/gtr/", rhythm = "moto", jzBase = "audio/jz/") {
+  const haku = 60 / tempo, gyou = [], shin = rhythm === "shin";
   for (const g of GAKKI) {
     const m = { oto: [], tsuyosa: [], zure: [], suberi: [], yure: [], hanashi: [], haya: [], oshi: [], yama: [], akarusa: [], tachi: [], hajime: [], ikari: [] }; let aru = false;
-    for (let b = 0; b < bars; b++) { const es = wa[g]?.[b] || []; if (es.length) aru = true; const s = shousetsuMoji(es, haku, swing); for (const k in m) m[k].push("[" + s[k] + "]"); }
+    for (let b = 0; b < bars; b++) { let es = wa[g]?.[b] || []; if (es.length) aru = true; if (shin && NEIRO_SHIN[g] && g !== "bass") es = es.map(e => jzOto(e, b)); const s = shousetsuMoji(es, haku, swing); for (const k in m) m[k].push("[" + s[k] + "]"); }
     if (!aru) continue;
     const s = Object.fromEntries(Object.entries(m).map(([k, a]) => [k, '"<' + a.join(" ") + '>"']));
-    gyou.push(`const ${g} = ${NEIRO[g](s)};`);
+    gyou.push(`const ${g} = ${(shin && NEIRO_SHIN[g] || NEIRO[g])(s)};`);
   }
   const na = gyou.map(l => l.split(" ")[1]);
+  if (shin && na.some(n => NEIRO_SHIN[n])) gyou.unshift(jzYomu(jzBase));
   if (na.includes("gtr")) gyou.unshift(`samples(${JSON.stringify({ gtrE: Object.fromEntries(Object.entries(GTR_OTO).map(([k, f]) => [k, f + ".flac"])) })}, ${JSON.stringify(gtrBase)});`);
   return `// ${dai}\n${gyou.join("\n")}\nexport default song({ title: ${JSON.stringify(dai)}, bpm: ${tempo}, bars: ${bars}, each: (t) => t.roomsize(1.5), master: { gain: 1.1, ceiling: -1 } }, { ${na.join(", ")} });\n`;
 }

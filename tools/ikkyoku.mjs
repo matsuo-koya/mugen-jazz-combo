@@ -13,7 +13,7 @@ for (const y of yaku) {
   bar += kyoku.nagasa;
 }
 ireru(wa, owari(kyoku, r), bar, 2, 4096);
-const src = kaku(wa, zen, kyoku.tempo, kyoku.swing, kyoku.dai, "http://127.0.0.1:4188/audio/gtr/").replace("bars: " + zen, "bars: " + zen + ", loop: false, tail: 4");
+const src = kaku(wa, zen, kyoku.tempo, kyoku.swing, kyoku.dai, "http://127.0.0.1:4188/audio/gtr/", process.env.RHYTHM || "moto", "http://127.0.0.1:4188/audio/jz/").replace("bars: " + zen, "bars: " + zen + ", loop: false, tail: 4");
 writeFileSync(out, 'import { note, song, sound, samples } from "walzerjs";\n' + src);
 console.log(out, src.length, "文字", zen, "小節", (zen * 240 / kyoku.tempo).toFixed(0), "秒");
 // 確かめ: ベースは和音の頭で根音か

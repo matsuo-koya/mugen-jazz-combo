@@ -1,0 +1,6 @@
+rubner: D. Smolken double bass (1958 Otto Rubner), Karoryfer Samples, CC0 1.0
+https://github.com/sfzinstruments/dsmolken.double-bass
+drums: Virtuosity Drums, performed by Austin McMahon, Versilian Studios and Karoryfer Samples, CC0 1.0
+https://github.com/sfzinstruments/virtuosity_drums
+Taken from the excerpts in https://github.com/googlecreativelab/agent-skills (gemjam/examples/jazz-trio).
+Changed: tuning and level corrected per that example, re-encoded as FLAC.
