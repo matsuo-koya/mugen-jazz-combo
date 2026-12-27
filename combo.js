@@ -997,7 +997,7 @@ const JZ_BASS = [24, 27, 31, 34, 38, 41, 45, 48, 52, 55, 57], JZ_NA = (m) => ["c
 const JZ_SOU = { rd: ["jzRide", [0.42, 0.7]], hh: ["jzPedal", []], kickSoft: ["jzKick", [0.65]], snareSoft: ["jzSnare", [0.4, 0.7]] };
 const jzOto = (e, b) => { const s = JZ_SOU[e.p]; if (!s) return e; return { ...e, p: `${s[0]}:${s[1].filter(x => e.v > x).length * 2 + ((Math.floor(e.t / 4) + b) & 1)}` }; };
 const NEIRO_SHIN = {
-  bass: (s) => `note(${s.oto}).sound("jzBass").velocity(${s.tsuyosa}).nudge(${s.zure}).gate(1).release(.09).gain(1.98).lpf(1800).room(.05)`,
+  bass: (s) => `note(${s.oto}).sound("jzBass").velocity(${s.tsuyosa}).nudge(${s.zure}).gate(1).release(.09).gain(.96).lpf(1800).room(.05)`,
   ride: (s) => `sound(${s.oto}).velocity(${s.tsuyosa}).nudge(${s.zure}).gain(.76).hpf(500).pan(.33).room(.12)`,
   hat: (s) => `sound(${s.oto}).velocity(${s.tsuyosa}).nudge(${s.zure}).gain(.83).hpf(2000).pan(.25).room(.08)`,
   kick: (s) => `sound(${s.oto}).velocity(${s.tsuyosa}).gain(4.57).lpf(2500).pan(.29).room(.06)`,
