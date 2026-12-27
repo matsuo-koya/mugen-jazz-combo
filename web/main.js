@@ -1,7 +1,7 @@
 // 無限ジャズコンボの画面側。64 小節の輪を walzer に鳴らさせ、鳴っている所より先の小節だけを書き足し続ける。
 import { Player } from "../walzer/src/index.ts";
 import { tsukuruButai } from "./butai.js";
-import { ransuu, tsukuruKyoku, shinkou, ensou, owari, hairi, kaku, ireru, yakuNa, yonDare, HENSEI, RHYTHM, jzYomu } from "../combo.js";
+import { ransuu, tsukuruKyoku, shinkou, ensou, owari, hairi, kaku, ireru, yakuNa, yonDare, HENSEI, RHYTHM, jzYomu, yomuShinkou } from "../combo.js";
 
 // walzer 0.2.0 は ±1 を少しでも超えた音源を無効として曲ごと止める。Chrome が MP3 を戻すと 1.00006 が 1 つ出る
 // (FluidR3 のウッドベース)ので、戻した直後に ±1 へ収める。
@@ -15,12 +15,13 @@ const q = new URLSearchParams(location.search);
 const seed = +(q.get("seed") || Math.floor(Math.random() * 1e9));
 const r = ransuu(seed);
 const J = window.__combo = { seed, wa: {}, hyou: [], kakareta: 0, ima: -1, mawari: 0, maeWa: 0, kyokuTempo: 0, okuri: 0, kiroku: [], e: null };
+let shitei = null;                               // 貼られた進行(yomuShinkou の結果)。あるあいだは、どの曲もこの進行で作る
 let player = null, kyoku = null, yakuNokori = [], jou = {}, kyokuBan = 0, okutteru = false, yogore = false, yoyaku = false, maeKyoku = null;
 
 // 次に書くひとかたまり(入り 1 小節 / コーラス / 終わり 2 小節)
 function tsugi() {
   if (!kyoku || (!yakuNokori.length && kyoku.owatta)) {
-    kyoku = tsukuruKyoku(r, kyoku || maeKyoku, $("#hensei").value); kyoku.ban = ++kyokuBan;
+    kyoku = tsukuruKyoku(r, kyoku || maeKyoku, $("#hensei").value, shitei); kyoku.ban = ++kyokuBan;
     // リズム隊: おまかせなら曲ごとに交代(種が同じなら同じ順)。曲を作る乱数は使わないので、音の並びは前と変わらない
     { const e = $("#rhythm").value; kyoku.rhythm = e === "moto" || e === "shin" ? e : (seed + kyokuBan) % 2 ? "moto" : "shin"; kyoku.henseiNa += "　" + RHYTHM[kyoku.rhythm]; } yakuNokori = shinkou(kyoku, r); jou = {};
     if (q.get("tanshuku")) yakuNokori = yakuNokori.slice(0, 1);          // 試し用: テーマ 1 回だけの短い曲(?tanshuku=1)
@@ -394,6 +395,17 @@ if (HENSEI[q.get("hensei")]) $("#hensei").value = q.get("hensei");
 if (RHYTHM[q.get("rhythm")]) $("#rhythm").value = q.get("rhythm");   // ?rhythm=moto / shin
 $("#hensei").onchange = () => { $("#henseiJou").textContent = player ? "次の曲から変わります" : ""; if (!player) egakuGakki(); };
 $("#botan").onclick = () => hajimeru(false); $("#rokuga").onclick = () => hajimeru(true);
+// コード進行の指定。借りるのは進行だけで、テーマとソロは毎回こちらで作る
+{ const bun = $("#shiteiBun"), jou = $("#shiteiJou"), KAGI = "jazzcombo.shitei";
+  const iu = (t, ayamari = false) => { jou.textContent = t; jou.classList.toggle("ayamari", ayamari); };
+  try { bun.value = localStorage.getItem(KAGI) || ""; } catch (e) {}
+  if (q.get("shinkou")) { bun.value = q.get("shinkou"); $("#shitei").open = true; }   // ?shinkou=… でも渡せる(試し用)
+  const yomu = () => { const y = yomuShinkou(bun.value); if (y.ayamari) { iu("読めませんでした: " + y.ayamari, true); return null; }
+    iu(`${y.nagasa} 小節　♩= ${y.tempo}\n${y.bun}` + y.chui.map(c => "\n・" + c).join("")); return y; };
+  $("#shiteiHajimeru").onclick = () => { const y = yomu(); if (!y) return; shitei = y; try { localStorage.setItem(KAGI, bun.value); } catch (e) {}
+    jou.textContent += "\nこの進行で演奏します。「指定をやめる」を押すまで、曲が替わっても同じ進行です"; hajimeru(false); };
+  $("#shiteiYameru").onclick = () => { shitei = null; iu(player ? "指定をやめました。次の曲から、いつもの曲に戻ります" : "指定をやめました"); };
+  J.shiteiYomu = () => yomuShinkou(bun.value); }
 
 // 舞台の楽器を触るとそのパートへ寄り、寄った楽器の鍵盤や指板を触るとさらに手元のアップになる。アップでもう一度触るか、何も無い所を触ると自動へ戻る(無限フュージョン機関と同じ操作)
 { const c = $("#butai"); let osu = null; const jidou = () => { $("#shiten [data-s=jidou]").click(); if (!player) ugokasu(); };

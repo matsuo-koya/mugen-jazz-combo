@@ -52,6 +52,12 @@
   details { border-top: 1px solid var(--sen); padding-top: 12px; }
   summary { cursor: pointer; font-size: 14px; color: var(--usu); }
   #fumen { max-height: 340px; overflow: auto; background: var(--ai2); padding: 14px; font: 12px/1.5 var(--fu); white-space: pre-wrap; overflow-wrap: anywhere; }
+  #shitei { display: flex; flex-direction: column; gap: 12px; } #shitei[open] summary { margin-bottom: 12px; }
+  #shitei .setsumei { margin: 0 0 12px; font-size: 14px; color: var(--usu); max-width: 65ch; }
+  #shiteiBun { width: 100%; margin-bottom: 14px; padding: 12px; background: var(--ai2); color: var(--kami); border: 2px solid var(--kami); border-radius: 0; font: 14px/1.6 var(--fu); resize: vertical; }
+  #shiteiBun::placeholder { color: var(--usu); opacity: .7; } #shiteiBun:focus-visible { outline: 2px solid var(--shu); outline-offset: 2px; }
+  #shitei button { font-size: 15px; padding: 9px 20px; }
+  #shiteiJou { margin: 12px 0 0; font-size: 14px; overflow-wrap: anywhere; color: var(--usu); white-space: pre-wrap; min-height: 1.6em; } #shiteiJou.ayamari { color: var(--shu); }
   footer { font-size: 12px; color: var(--usu); }
   footer a { color: inherit; }
 </style>
@@ -64,6 +70,8 @@
     <h2 id="dai">Press to begin</h2>
     <p id="shousai">曲も、テーマも、ソロも、押してから作ります。同じ演奏は二度と出ません。</p>
   </section>
+  <div class="botan-gyou"><button id="botan">演奏を始める</button><button id="rokuga">新しい曲を頭から MP4 に収録</button></div>
+  <p id="rokugaJou"></p>
   <div class="ima-gyou"><span id="yaku">待機中</span><span id="kai"></span></div>
   <section class="gakki">
     <figure id="butaiZu"><figcaption>ステージ<span>ソロの間は、その楽器へ寄ります</span></figcaption><canvas id="butai"></canvas>
@@ -81,8 +89,12 @@
   <div id="hyou"></div>
   <label class="hensei">編成<select id="hensei"><option value="omakase">おまかせ(曲ごとに替わる)</option><option value="quartet">カルテット(ビブラフォン入り)</option><option value="sax">カルテット(テナーサックス入り)</option><option value="trio">ピアノトリオ</option><option value="jojou">ピアノトリオ(叙情派)</option><option value="organ">オルガントリオ(オルガン・ギター・ドラム)</option></select><span id="henseiJou"></span></label>
   <label class="hensei">リズム隊<select id="rhythm"><option value="omakase">おまかせ(曲ごとに交代)</option><option value="moto">ふたり組 A(最初からのベースとドラム)</option><option value="shin">ふたり組 B(Rubner のベースとジャズキット)</option></select></label>
-  <div class="botan-gyou"><button id="botan">演奏を始める</button><button id="rokuga">新しい曲を頭から MP4 に収録</button></div>
-  <p id="rokugaJou"></p>
+  <details id="shitei"><summary>コード進行を指定して演奏する</summary>
+    <p class="setsumei">貼った進行の上で、コンボがテーマとソロをその場で作って演奏します。借りるのは進行だけで、元の曲の旋律は弾きません。4 拍子だけ、1 小節に和音 2 つまで。</p>
+    <textarea id="shiteiBun" rows="9" spellcheck="false" aria-label="コード進行" placeholder="題: 題名(無くてもよい)&#10;調: F(無ければ進行から読む)&#10;速さ: 140&#10;形式: AABA(無ければ書いた順)&#10;[A] Fmaj7 | Gm7 C7 | Am7 D7 | Gm7 C7&#10;[B] Cm7 | F7 | Bbmaj7 | %"></textarea>
+    <div class="botan-gyou"><button id="shiteiHajimeru">この進行で演奏を始める</button><button id="shiteiYameru">指定をやめる</button></div>
+    <p id="shiteiJou" role="status"></p>
+  </details>
   <details id="fu"><summary>いま鳴っている譜面(walzer の曲として書いたもの)</summary><pre id="fumen"></pre></details>
   <footer>音は <a href="https://github.com/DominikScholz/walzer">walzer</a> (MIT) が鳴らしています。ピアノとビブラフォンは VCSL (CC0)、ベースは FluidR3 (MIT)、ギターは tonejs-instruments の guitar-electric (Nicholaus P. Brosowsky、CC BY 3.0)、オルガンは合成音、ドラムは uzu-drumkit と Sonic Pi (CC0)。ふたり組 B のベースは D. Smolken の Rubner、ドラムは Virtuosity Drums (Versilian Studios と Karoryfer Samples、演奏 Austin McMahon)、どちらも CC0。</footer>
 </main>

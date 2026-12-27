@@ -101,16 +101,38 @@ function tsukuruPiano() {
 // ---- ウッドベース: 正面を見せて立てる。押さえる指が指板を上下し、はじいた弦がふくらむ ----
 function tsukuruBass() {
   const g = new T.Group(), ki = zai(IRO.ki, { roughness: 0.45 }), kuroi = zai(0x120c08, { roughness: 0.4 });
-  const s = new T.Shape(), ten = [[0, 0], [0.3, 0.04], [0.43, 0.3], [0.33, 0.58], [0.27, 0.72], [0.34, 0.9], [0.3, 1.08], [0.12, 1.2], [0, 1.22]];
-  s.moveTo(0, 0); s.splineThru(ten.slice(1).map(([x, y]) => new T.Vector2(x, y))); s.splineThru(ten.slice(0, -1).reverse().map(([x, y]) => new T.Vector2(-x, y)));
-  const dou = new T.Mesh(new T.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2 }), ki); dou.position.set(0, 0.16, -0.2); g.add(dou);
+  // 胴: なで肩、上下のふくらみ、くびれの両端に角。コントラバスの典型的な輪郭(バイオリン属の形)
+  const hanbun = new T.Path(); hanbun.moveTo(0, 0);
+  hanbun.bezierCurveTo(0.26, 0, 0.45, 0.08, 0.45, 0.28); hanbun.bezierCurveTo(0.45, 0.4, 0.42, 0.46, 0.385, 0.5);            // 下のふくらみから下の角へ
+  hanbun.bezierCurveTo(0.27, 0.53, 0.25, 0.72, 0.35, 0.79);                                                                // くびれ(C 字)
+  hanbun.bezierCurveTo(0.36, 0.86, 0.35, 0.95, 0.29, 1.03); hanbun.bezierCurveTo(0.22, 1.11, 0.1, 1.15, 0.06, 1.22);        // 上のふくらみから、なで肩で棹の付け根へ
+  const migi = hanbun.getPoints(14), s = new T.Shape([...migi, ...migi.slice(0, -1).reverse().map(v => new T.Vector2(-v.x, v.y))]);
+  const omote = zai(0xb86f2e, { roughness: 0.38 });                                                                         // 表板は明るい飴色、横板は濃い色
+  const dou = new T.Mesh(new T.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2 }), [omote, ki]); dou.position.set(0, 0.16, -0.2); g.add(dou);
+  const fuchi = new T.Mesh(new T.ShapeGeometry(new T.Shape(s.getPoints().map(v => new T.Vector2(v.x * 0.955, 0.61 + (v.y - 0.61) * 0.97)))), omote); fuchi.position.set(0, 0.16, 0.025);   // 縁取り(パーフリング)の内側
+  const fuchiSen = new T.Mesh(new T.ShapeGeometry(new T.Shape(s.getPoints().map(v => new T.Vector2(v.x * 0.975, 0.61 + (v.y - 0.61) * 0.985)))), kuroi); fuchiSen.position.set(0, 0.16, 0.0225); g.add(fuchiSen, fuchi);
+  // f 字孔: 駒の両脇。上の丸は内側、下の丸は外側。まん中に刻み
+  const fAna = (muki) => { const o = new T.Group(), naka = [[-0.03, 0.1], [-0.016, 0.128], [0.004, 0.108], [0.002, 0.035], [-0.002, -0.035], [-0.004, -0.108], [0.016, -0.128], [0.034, -0.098]].map(([x, y]) => new T.Vector3(x, y, 0));
+    const ks = new T.CatmullRomCurve3(naka).getPoints(40), hidari = [], migiL = [];
+    ks.forEach((q, k) => { const a = ks[Math.max(0, k - 1)], b = ks[Math.min(40, k + 1)], dx = b.x - a.x, dy = b.y - a.y, n = Math.hypot(dx, dy) || 1, w = 0.003 + 0.0085 * Math.sin(Math.PI * k / 40);
+      hidari.push(new T.Vector2(q.x - dy / n * w, q.y + dx / n * w)); migiL.push(new T.Vector2(q.x + dy / n * w, q.y - dx / n * w)); });
+    o.add(new T.Mesh(new T.ShapeGeometry(new T.Shape([...hidari, ...migiL.reverse()])), kuroi));
+    for (const [x, y, rr] of [[-0.03, 0.098, 0.0125], [0.034, -0.096, 0.017]]) { const m = new T.Mesh(new T.CircleGeometry(rr, 20), kuroi); m.position.set(x, y, 0); o.add(m); }
+    for (const x of [-0.012, 0.012]) { const m = new T.Mesh(new T.PlaneGeometry(0.012, 0.005), kuroi); m.position.set(x, 0, 0); o.add(m); }
+    o.scale.set(muki * 1.25, 1.25, 1); o.rotation.z = -muki * 0.09; o.position.set(muki * 0.185, 0.62, 0.0275); return o; };
+  g.add(fAna(1), fAna(-1));
   const NUT = 2.2, KOMA = 0.6, L = NUT - KOMA, Z = 0.1;         // 弦の両端の高さ
   const shiban = new T.Mesh(new T.BoxGeometry(0.11, 1.18, 0.03), kuroi); shiban.position.set(0, NUT - 0.59, Z - 0.03); g.add(shiban);
   const sao = new T.Mesh(new T.BoxGeometry(0.07, 0.95, 0.07), ki); sao.position.set(0, NUT - 0.42, Z - 0.08); g.add(sao);
   const atama = new T.Mesh(new T.BoxGeometry(0.09, 0.3, 0.07), ki); atama.position.set(0, NUT + 0.15, Z - 0.08); g.add(atama);
   const maki = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 0.1, 16).rotateZ(Math.PI / 2), ki); maki.position.set(0, NUT + 0.33, Z - 0.08); g.add(maki);
-  const koma = new T.Mesh(new T.BoxGeometry(0.2, 0.03, 0.1), zai(0xd9c49a)); koma.position.set(0, KOMA, Z - 0.05); g.add(koma);
-  const o = new T.Mesh(new T.BoxGeometry(0.1, 0.36, 0.02), kuroi); o.position.set(0, KOMA - 0.25, Z - 0.07); g.add(o);
+  const uzu = new T.Mesh(new T.CylinderGeometry(0.035, 0.035, 0.13, 16).rotateZ(Math.PI / 2), kuroi); uzu.position.set(0, NUT + 0.33, Z - 0.08); g.add(uzu);   // 渦巻きの芯
+  for (const [k, yy] of [[-1, 0.07], [1, 0.12], [-1, 0.19], [1, 0.24]]) { const jiku = new T.Mesh(new T.CylinderGeometry(0.009, 0.009, 0.07, 8).rotateZ(Math.PI / 2), zai(0xc9a24a, { metalness: 0.7, roughness: 0.35 })); jiku.position.set(k * 0.075, NUT + yy, Z - 0.08); g.add(jiku);
+    const tsumami = new T.Mesh(new T.BoxGeometry(0.012, 0.05, 0.035), zai(0xc9a24a, { metalness: 0.7, roughness: 0.35 })); tsumami.position.set(k * 0.115, NUT + yy, Z - 0.08); g.add(tsumami); }
+  const koma = new T.Mesh(new T.BoxGeometry(0.2, 0.03, 0.08), zai(0xd9c49a)); koma.position.set(0, KOMA, Z - 0.04); g.add(koma);
+  for (const x of [-0.075, 0.075]) { const ashiK = new T.Mesh(new T.BoxGeometry(0.035, 0.05, 0.06), zai(0xd9c49a)); ashiK.position.set(x, KOMA - 0.02, Z - 0.05); g.add(ashiK); }   // 駒の 2 本の足
+  const oS = new T.Shape([[-0.035, 0], [0.035, 0], [0.06, 0.34], [-0.06, 0.34]].map(([x, y]) => new T.Vector2(x, y)));                                                          // 緒止め: 下がすぼまった形
+  const o = new T.Mesh(new T.ExtrudeGeometry(oS, { depth: 0.02, bevelEnabled: false }), kuroi); o.position.set(0, KOMA - 0.42, Z - 0.075); g.add(o);
   const ashi = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 0.18, 8), zai(0x888888, { metalness: 0.8 })); ashi.position.set(0, 0.08, -0.1); g.add(ashi);
   // 弦: 向かって左から E A D G(奏者から見た並びを正面に返したもの)
   const GEN = [28, 33, 38, 43], gen = GEN.map((_, i) => { const x = (i - 1.5) * 0.028, me = new T.Mesh(new T.CylinderGeometry(0.0035 + (3 - i) * 0.0012, 0.0035 + (3 - i) * 0.0012, L, 6), zai(IRO.kami, { metalness: 0.6, roughness: 0.3, emissive: IRO.shu, emissiveIntensity: 0 }));

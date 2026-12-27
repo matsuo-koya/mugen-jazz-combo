@@ -1,6 +1,7 @@
 // 1 曲を頭から終わりまで作って walzer の曲ファイルにする(試し用)。使い方: node tools/ikkyoku.mjs 種 出力.music.js
 import { writeFileSync } from "node:fs";
-import { ransuu, tsukuruKyoku, shinkou, ensou, owari, kaku, ireru, yakuNa, GAKKI, setKan } from "../combo.js";
+import { ransuu, tsukuruKyoku, shinkou, ensou, owari, kaku, ireru, yakuNa, GAKKI, setKan, setPnoSolo } from "../combo.js";
+if (process.env.HATTEN) setPnoSolo({ hatten: +process.env.HATTEN });   // HATTEN=1 でピアノソロの強弱と展開(試し版)
 if (process.env.KAN) setKan(JSON.parse(process.env.KAN));   // KAN='{"oto":"gm_trumpet","lo":55,"hi":82,"tema":0}' で管を替える
 const seed = +process.argv[2] || 1, out = process.argv[3] || "tameshi/ikkyoku.music.js";
 const r = ransuu(seed), kyoku = tsukuruKyoku(r, null, process.argv[4] || null), yaku = shinkou(kyoku, r).slice(+process.env.KARA || 0, +process.env.KAZU || 99), jou = {};   // KAZU=5 なら頭から 5 コーラスだけ
