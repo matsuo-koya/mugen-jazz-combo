@@ -103,7 +103,7 @@ async function hajimeru(rokuga) {
     if (player) { clearInterval(J.toki); J.toki = 0; rokugaOwari(); try { player.dispose(); } catch (e) {} player = null; }   // 頭からやり直す
     Object.assign(J, { wa: {}, hyou: [], kakareta: 0, ima: -1, mawari: 0, maeWa: 0 }); maeKyoku = kyoku || maeKyoku; kyoku = null; yakuNokori = []; modosu = null; yoyaku = !!rokuga; okutteru = false; yogore = false;
     const base = new URL("./", location.href).href;
-    if (!J.ctx) { J.ctx = new AudioContext(); J.tap = J.ctx.createGain(); const deguchi = J.ctx.createGain(); deguchi.gain.value = q.get("mute") ? 0 : 1; J.tap.connect(deguchi); deguchi.connect(J.ctx.destination); }   // ?mute=1 は試し用: 音を出さずに動かす
+    if (!J.ctx) { J.ctx = new AudioContext(); J.tap = J.ctx.createGain(); const deguchi = J.deguchi = J.ctx.createGain(); deguchi.gain.value = q.get("mute") ? 0 : onryouNoBai(); J.tap.connect(deguchi); deguchi.connect(J.ctx.destination); }   // ?mute=1 は試し用: 音を出さずに動かす
     await J.ctx.resume(); await document.fonts.ready;
     player = new Player({ context: J.ctx, output: J.tap, base, audio: base + "audio/", intensity: 1, onProgress: (p) => { if (!J.toki && p && p.total) b.textContent = `音を読み込み中… ${p.loaded ?? ""}/${p.total}`; } });
     // 先に全部の音を読ませておく(途中で新しい音を取りに行くと、差し替えが小節に間に合わない)
@@ -421,3 +421,10 @@ $("#botan").onclick = () => hajimeru(false); $("#rokuga").onclick = () => hajime
     const onaji = erabi === a.na; if (onaji && !a.kanou) return jidou();
     b.click(); teAppu = onaji && a.temoto; if (!player) ugokasu(); });
   c.addEventListener("pointermove", (e) => { if (!butai) return; const r = c.getBoundingClientRect(); c.style.cursor = butai.ataru((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1)) ? "pointer" : ""; }); }
+
+// 音量のつまみ。出口だけを絞る(収録は J.tap から取るので、つまみに左右されない)。耳の感じに合うよう二乗で効かせる
+function onryouNoBai() { const v = +($("#onryou")?.value ?? 100) / 100; return v * v; }
+{ const e = $("#onryou"), ji = $("#onryouJi"); if (e) {
+  try { const m = localStorage.getItem("onryou"); if (m !== null && m !== "" && +m >= 0 && +m <= 100) e.value = m; } catch {}   /* 記事に埋め込まれた枠では保存できないことがある */
+  const utsusu = () => { if (ji) ji.textContent = e.value; if (J.deguchi && !q.get("mute")) J.deguchi.gain.setTargetAtTime(onryouNoBai(), J.ctx.currentTime, 0.02); try { localStorage.setItem("onryou", e.value); } catch {} };
+  e.addEventListener("input", utsusu); if (ji) ji.textContent = e.value; } }

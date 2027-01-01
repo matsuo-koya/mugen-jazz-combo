@@ -43,7 +43,8 @@
   .hensei { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font: 700 14px var(--hon); letter-spacing: .1em; }
   .hensei select { font: 400 15px var(--hon); letter-spacing: 0; padding: 8px 10px; background: var(--ai2); color: var(--kami); border: 2px solid var(--kami); border-radius: 0; }
   .hensei span { font-weight: 400; letter-spacing: 0; color: var(--usu); }
-  .botan-gyou { display: flex; gap: 14px; flex-wrap: wrap; } #rokugaJou { margin: -14px 0 0; font-size: 14px; color: var(--usu); min-height: 1.6em; }
+  .botan-gyou { display: flex; gap: 14px; flex-wrap: wrap; } .onryou { display: flex; align-items: center; gap: 10px; font: 700 14px var(--hon); letter-spacing: .1em; } .onryou input { width: 150px; accent-color: var(--kami); } .onryou span { font-weight: 400; letter-spacing: 0; min-width: 2.2em; font-variant-numeric: tabular-nums; }
+  #rokugaJou { margin: -14px 0 0; font-size: 14px; color: var(--usu); min-height: 1.6em; }
   button { align-self: flex-start; font: 700 17px var(--hon); padding: 12px 26px; border: 3px solid var(--kami); background: transparent; color: var(--kami); cursor: pointer; }
   button:hover:not(:disabled), button:focus-visible { background: var(--kami); color: var(--ai); outline: none; }
   button:disabled { opacity: .7; cursor: default; }
@@ -70,7 +71,7 @@
     <h2 id="dai">Press to begin</h2>
     <p id="shousai">曲も、テーマも、ソロも、押してから作ります。同じ演奏は二度と出ません。</p>
   </section>
-  <div class="botan-gyou"><button id="botan">演奏を始める</button><button id="rokuga">新しい曲を頭から MP4 に収録</button></div>
+  <div class="botan-gyou"><button id="botan">演奏を始める</button><button id="rokuga">新しい曲を頭から MP4 に収録</button><label class="onryou" for="onryou">音量<input type="range" id="onryou" min="0" max="100" step="1" value="100"><span id="onryouJi">100</span></label></div>
   <p id="rokugaJou"></p>
   <div class="ima-gyou"><span id="yaku">待機中</span><span id="kai"></span></div>
   <section class="gakki">
